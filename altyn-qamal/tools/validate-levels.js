@@ -1,0 +1,82 @@
+// Проверка проходимости уровней: строит граф перемещений по клеткам и ищет
+// путь от старта к мечу / плите выхода / выходу. Запуск: node tools/validate-levels.js
+'use strict';
+const path = require('path');
+global.window = {};
+require(path.join(__dirname, '..', 'www', 'levels.js'));
+const LEVELS = global.window.AQ_LEVELS;
+
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKd'.split(''));
+let ok = true;
+
+LEVELS.forEach((lv, li) => {
+  const g = lv.rows.map((r) => r.split(''));
+  const h = g.length, w = g[0].length;
+  const errs = [];
+  if (w % 12 || h % 3) errs.push(`size ${w}x${h} not a multiple of rooms`);
+  g.forEach((r, i) => { if (r.length !== w) errs.push(`row ${i} has length ${r.length}, expected ${w}`); });
+  // как в игре: пустота над стеной становится полом
+  for (let r = 0; r < h - 1; r++) for (let c = 0; c < w; c++) if (g[r][c] === ' ' && g[r + 1][c] === '#') g[r][c] = '_';
+  const cell = (r, c) => (r < 0 || c < 0 || c >= w ? '#' : r >= h ? ' ' : g[r][c]);
+  const st = (r, c) => r >= 0 && r < h && FLOOR.has(cell(r, c));
+  const empty = (r, c) => cell(r, c) === ' ';
+  const key = (r, c) => r * 1000 + c;
+  let start, exit, sword, plate;
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const ch = g[r][c];
+    if (ch === '@') start = [r, c];
+    if (ch === 'E') exit = [r, c];
+    if (ch === 's') sword = [r, c];
+    if (ch === 'P') plate = [r, c];
+  }
+  if (!start) errs.push('no start'); if (!exit) errs.push('no exit');
+  function landFrom(r, c, extra) {
+    // падение в колонке c начиная с ряда r (пустая клетка); возвращает ряд приземления
+    let rr = r;
+    while (rr < h && !st(rr, c)) { if (cell(rr, c) === '#') return null; rr++; }
+    if (rr >= h) return null;
+    return rr;
+  }
+  function moves(r, c) {
+    const out = [];
+    for (const d of [-1, 1]) {
+      const c1 = c + d;
+      if (st(r, c1)) out.push([r, c1]);
+      else if (empty(r, c1)) {
+        const lr = landFrom(r, c1);
+        if (lr !== null && lr - r <= 3) out.push([lr, c1]); // со свисанием: до 3 рядов
+        if (empty(r, c + 2 * d) || st(r, c + 2 * d)) {
+          if (st(r, c + 2 * d)) out.push([r, c + 2 * d]); // прыжок с места через 1 клетку
+          else if (empty(r, c + 2 * d) && st(r, c + 3 * d) && st(r, c - d)) out.push([r, c + 3 * d]); // с разбега через 2
+        }
+      }
+      // прыжок вверх на уступ
+      if (empty(r - 1, c) && st(r - 1, c1) && cell(r - 1, c1) !== '#') out.push([r - 1, c1]);
+    }
+    return out;
+  }
+  function reach(from) {
+    const seen = new Map([[key(...from), from]]);
+    const q = [from];
+    while (q.length) {
+      const [r, c] = q.shift();
+      for (const m of moves(r, c)) { const k = key(...m); if (!seen.has(k)) { seen.set(k, m); q.push(m); } }
+    }
+    return seen;
+  }
+  if (start && exit) {
+    const R = reach(start);
+    const has = (p) => p && R.has(key(...p));
+    if (!has(exit)) errs.push('exit unreachable from start');
+    if (sword && !has(sword)) errs.push('sword unreachable');
+    if (plate && !has(plate)) errs.push('exit plate unreachable');
+    if (plate && has(plate) && !reach(plate).has(key(...exit))) errs.push('exit unreachable after plate');
+    // тупики: клетки, из которых выход больше недостижим
+    const dead = [];
+    for (const [k, p] of R) if (!reach(p).has(key(...exit))) dead.push(p.join(','));
+    if (dead.length) console.log(`  level ${li + 1}: dead ends (no way back): ${dead.join(' ')}`);
+    console.log(`level ${li + 1}: ${w}x${h}, reachable cells ${R.size}`);
+  }
+  if (errs.length) { ok = false; console.log(`LEVEL ${li + 1} ERRORS:\n  ` + errs.join('\n  ')); }
+});
+process.exit(ok ? 0 : 1);
