@@ -88,6 +88,8 @@ window.AQ_Audio = (function () {
     select() { if (ac) pluck(NOTE(12), ac.currentTime, 0.5); },
     jingle() { if (!ac) return; const t = ac.currentTime; [0, 3, 5, 7, 10, 12].forEach((n, i) => pluck(NOTE(n), t + i * 0.12, 0.6)); },
     deathTune() { if (!ac) return; const t = ac.currentTime; [7, 5, 3, 2, 0, -5].forEach((n, i) => pluck(NOTE(n - 12) * 2, t + i * 0.22, 0.6)); },
+    correct() { if (!ac) return; const t = ac.currentTime; [7, 12, 16].forEach((n, i) => pluck(NOTE(n), t + i * 0.08, 0.6)); },
+    wrong() { tone('triangle', 220, 160, 0.35, 0.15); tone('triangle', 233, 150, 0.35, 0.1); },
     victory() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => pluck(NOTE(n), t + i * 0.15, 0.6)); }
   };
 

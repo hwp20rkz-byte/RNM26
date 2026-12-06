@@ -2,11 +2,11 @@
 /*  АЛТЫН ҚАМАЛ / ЗОЛОТАЯ КРЕПОСТЬ — оригинальный кинематографичный платформер.
     Вся графика рисуется кодом (canvas 2D), звук синтезируется (audio.js). */
 (function () {
-  const I18N = window.AQ_I18N, LEVELS = window.AQ_LEVELS, SND = window.AQ_Audio;
+  const I18N = window.AQ_I18N, LEVELS = window.AQ_LEVELS, SND = window.AQ_Audio, LRN = window.AQ_Learn, WD = LRN.W;
   const RW = 480, RH = 240, H = 270, TW = 40, TH = 80, STEP = 1 / 60;
   const TIME_TOTAL = 45 * 60;
   const GRAV = 1000;
-  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKd'.split(''));
+  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQ'.split(''));
   const D2R = Math.PI / 180;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -28,6 +28,12 @@
   const tr = (k) => I18N[lang][k];
   let soundOn = store.get('sound', true);
   SND.setEnabled(soundOn);
+  // изучаемый язык (en / kk / pl) и необязательный таймер
+  let target = store.get('target', lang === 'en' ? 'kk' : 'en');
+  let timed = store.get('timed', false);
+  function fixTarget() { if (target === lang || !LRN.TARGETS.includes(target)) target = LRN.TARGETS.find((t) => t !== lang); }
+  fixTarget();
+  const tName = (t) => LRN.NAMES[lang][t || target];
 
   // ───────────────────────── Холст и масштаб ─────────────────────────
   const cv = document.getElementById('game');
@@ -112,7 +118,7 @@
     e.preventDefault(); SND.init(); touchUI = true;
     for (const t of e.changedTouches) {
       const p = toLogical(t);
-      if (scene !== 'game' || paused || gameOverState) { uiTap(p); continue; }
+      if (scene !== 'game' || paused || gameOverState || overlay) { uiTap(p); continue; }
       const c = hitCtrl(p);
       if (c === 'pause') { paused = true; continue; }
       if (c === 'walk') { walkToggle = !walkToggle; continue; }
@@ -147,7 +153,7 @@
   cv.addEventListener('touchmove', onTouchMove, { passive: false });
   cv.addEventListener('touchend', onTouchEnd, { passive: false });
   cv.addEventListener('touchcancel', onTouchEnd, { passive: false });
-  cv.addEventListener('mousedown', (e) => { SND.init(); if (scene !== 'game' || paused || gameOverState) uiTap(toLogical(e)); else if (touchUI) { const c = hitCtrl(toLogical(e)); if (c === 'pause') paused = true; } });
+  cv.addEventListener('mousedown', (e) => { SND.init(); if (scene !== 'game' || paused || gameOverState || overlay) uiTap(toLogical(e)); else if (touchUI) { const c = hitCtrl(toLogical(e)); if (c === 'pause') paused = true; } });
 
   function pollGamepad() {
     KEYS.forEach((k) => { gp[k] = false; });
@@ -365,7 +371,8 @@
   let scene = 'title', paused = false, gameOverState = null; // null | 'dead' | 'timeup'
   let levelIdx = 0, lv = null, grid = null, theme = THEMES[0];
   let timeLeft = TIME_TOTAL, gameTime = 0, msg = null, banner = null;
-  let gates = new Map(), plates = new Map(), crumbles = new Map(), spikes = new Map();
+  let gates = new Map(), plates = new Map(), crumbles = new Map(), spikes = new Map(), scrolls = new Map(), runes = new Map();
+  let overlay = null, foundWords = 0;
   let debris = [], parts = [], guards = [], exitOpen = 0, exitOpening = false, exitCells = [];
   let player = null, levelStart = null, shake = 0, lastMinuteShown = -1, roomCache = null, cacheKey = '';
   let curRoom = { x: 0, y: 0 }, flash = 0, deathTimer = 0, victoryT = 0;
@@ -386,7 +393,8 @@
     lv = { w: def.rows[0].length, h: def.rows.length, def };
     grid = def.rows.map((r) => r.split(''));
     for (let r = 0; r < lv.h - 1; r++) for (let c = 0; c < lv.w; c++) if (grid[r][c] === ' ' && grid[r + 1][c] === '#') grid[r][c] = '_';
-    gates = new Map(); plates = new Map(); crumbles = new Map(); spikes = new Map();
+    gates = new Map(); plates = new Map(); crumbles = new Map(); spikes = new Map(); scrolls = new Map(); runes = new Map();
+    overlay = null; foundWords = 0; let wi = 0;
     debris = []; parts = []; guards = []; exitCells = []; exitOpen = 0; exitOpening = false;
     let start = null, hasPlate = false, hasBoss = false;
     for (let r = 0; r < lv.h; r++) for (let c = 0; c < lv.w; c++) {
@@ -400,6 +408,8 @@
       else if (ch === 'p' || ch === 'r' || ch === 'P') { plates.set(key(r, c), { r, c, down: 0, gate: null, type: ch }); if (ch === 'P') hasPlate = true; }
       else if (ch === 'E') exitCells.push([r, c]);
       else if (ch === '^') spikes.set(key(r, c), { out: 0, near: 0 });
+      else if (ch === 'w') scrolls.set(key(r, c), LRN.LEVEL_WORDS[idx][wi++ % 8]);
+      else if (ch === 'Q') runes.set(key(r, c), { r, c, open: 0, solved: false });
     }
     // связь плит и ворот: явная из уровня, иначе — ближайшие ворота
     for (const [, pl] of plates) {
@@ -416,12 +426,12 @@
     lv.hasBoss = hasBoss;
     const s = fromSave || levelStart;
     player = makeHero(start[0], start[1], s);
-    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft };
+    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target };
     store.set('save', levelStart);
     curRoom = roomOf(player);
     roomCache = null; gameOverState = null; deathTimer = 0;
-    banner = { text: `${tr('level')} ${idx + 1}`, sub: tr('levelNames')[idx], t: 3.2 };
-    showTimeMsg(true);
+    banner = { text: `${tr('level')} ${idx + 1} · ${LRN.TOPICS[idx][lang]}`, sub: tr('levelNames')[idx], t: 3.2 };
+    if (timed) showTimeMsg(true);
     SND.play('jingle');
   }
 
@@ -430,7 +440,7 @@
       hero: true, x: c * TW + 20, y: (r + 1) * TH, vx: 0, vy: 0, face: 1, st: 'stand', t: 0,
       hp: s ? s.maxHp : 3, maxHp: s ? s.maxHp : 3, sword: s ? s.sword : false,
       pose: mixPose(POSE.stand, POSE.stand, 0), inv: 0, airY: 0, peakY: 0, hang: null, climb: null,
-      target: null, riposte: 0, stepDir: 0, lastStep: 0, swipe: 0, drinkItem: null, fightOff: 0
+      target: null, riposte: 0, stepDir: 0, lastStep: 0, swipe: 0, drinkItem: null, fightOff: 0, quizCd: 0
     };
   }
   function makeGuard(r, c, boss, hp) {
@@ -439,7 +449,7 @@
       hero: false, boss, x: c * TW + 20, y: (r + 1) * TH, face: -1, st: 'idle', t: Math.random(),
       hp: boss ? 8 : hp, maxHp: boss ? 8 : hp, pose: mixPose(POSE.guard, POSE.guard, 0), alive: true,
       cd: rand(0.8, 1.6), parryChance: boss ? 0.55 : 0.2 + tier * 0.08, cdMin: boss ? 0.55 : 1.3 - tier * 0.15, cdMax: boss ? 1.1 : 2.2 - tier * 0.2,
-      decided: false, stepDir: 0, swipe: 0, blinkCd: 4, pal: guardPal(LEVELS[levelIdx].theme, boss), alert: false, dying: 0
+      decided: false, stepDir: 0, swipe: 0, blinkCd: 4, spells: boss ? [6, 3] : [], said: false, bubble: null, stun: 0, pal: guardPal(LEVELS[levelIdx].theme, boss), alert: false, dying: 0
     };
   }
   const roomOf = (e) => ({ x: clamp(Math.floor(e.x / RW), 0, lv.w / 12 - 1), y: clamp(Math.floor((e.y - 30) / RH), 0, lv.h / 3 - 1) });
@@ -464,7 +474,7 @@
   }
 
   // ───────────────────────── Столкновения ─────────────────────────
-  function gateBlocks(r, c) { const g = gates.get(key(r, c)); return g && g.open < 0.8; }
+  function gateBlocks(r, c) { const k = key(r, c), g = gates.get(k) || runes.get(k); return !!g && g.open < 0.8; }
   function guardBlocking(e, nx) {
     if (!e.hero) return nx;
     for (const g of guards) {
@@ -713,10 +723,10 @@
         updateHeroFight(e, dt, dirKey); break;
       case 'exit': {
         e.exitK = clamp(e.t / 1.3, 0, 1);
-        if (e.t > 1.4) finishLevel();
+        if (e.t > 1.4 && !overlay && !e.reviewed) { e.reviewed = true; openReview(finishLevel); }
         break;
       }
-      case 'ring': if (e.t > 3.2 && scene === 'game') { scene = 'victory'; victoryT = 0; SND.play('victory'); store.set('save', null); } break;
+      case 'ring': if (e.t > 3.2 && scene === 'game' && !overlay && !e.reviewed) { e.reviewed = true; openReview(() => { scene = 'victory'; victoryT = 0; SND.play('victory'); store.set('save', null); }); } break;
       case 'dead': deathTimer += dt; break;
     }
 
@@ -786,9 +796,11 @@
     else if (ch === 'h' || ch === 'H' || ch === 'x') { setCell(r, c, '_'); e.drinkItem = ch; setSt(e, 'drink'); }
   }
   function applyPotion(e, ch) {
-    if (ch === 'h') { e.hp = Math.min(e.maxHp, e.hp + 1); SND.play('potion'); showMsg(tr('healed')); spark(e.x, e.y - 40, 12, '#ff6b6b', 60, 0.8, -40); }
-    if (ch === 'H') { e.maxHp = Math.min(10, e.maxHp + 1); e.hp = e.maxHp; SND.play('potion'); showMsg(tr('lifeUp'), 3); flash = -0.5; spark(e.x, e.y - 40, 24, '#7dffb3', 80, 1.0, -40); }
-    if (ch === 'x') { SND.play('poison'); showMsg(tr('poison')); spark(e.x, e.y - 40, 12, '#b388ff', 60, 0.8, -40); e.inv = 0; hurt(e, 1, 'poison'); }
+    const lw = WD[ch === 'h' ? 'heal' : ch === 'H' ? 'life' : 'poison']; LRN.markSeen(target, ch === 'h' ? 'heal' : ch === 'H' ? 'life' : 'poison');
+    const lab = `«${lw[target]}» = ${lw[lang]}. `;
+    if (ch === 'h') { e.hp = Math.min(e.maxHp, e.hp + 1); SND.play('potion'); showMsg(lab + tr('healed'), 3.5); spark(e.x, e.y - 40, 12, '#ff6b6b', 60, 0.8, -40); }
+    if (ch === 'H') { e.maxHp = Math.min(10, e.maxHp + 1); e.hp = e.maxHp; SND.play('potion'); showMsg(lab + tr('lifeUp'), 3.5); flash = -0.5; spark(e.x, e.y - 40, 24, '#7dffb3', 80, 1.0, -40); }
+    if (ch === 'x') { SND.play('poison'); showMsg(lab + tr('poison'), 3.5); spark(e.x, e.y - 40, 12, '#b388ff', 60, 0.8, -40); e.inv = 0; hurt(e, 1, 'poison'); }
   }
   function tryEnterExit(e) {
     if (exitOpen < 1) return false;
@@ -868,7 +880,10 @@
         SND.play('hit'); d.hp -= 1; shake = 0.12;
         spark(d.x, d.y - 40, 10, '#ffffff', 120, 0.3, 200);
         if (d.hp <= 0) { d.alive = false; setSt(d, 'dead'); SND.play('die'); if (d.boss) bossDefeated(); }
-        else { setSt(d, 'hurt'); guardMove(d, att.face * 12); }
+        else {
+          setSt(d, 'hurt'); guardMove(d, att.face * 12);
+          if (d.boss && d.spells.length && d.hp <= d.spells[0]) { d.spells.shift(); openQuiz('boss', { boss: d }); }
+        }
       }
       return;
     }
@@ -891,7 +906,10 @@
     const p = player;
     const same = Math.abs(p.y - g.y) < 4 && p.st !== 'dead' && onGround(p) && Math.abs(roomOf(p).x - roomOf(g).x) <= 1 && roomOf(p).y === roomOf(g).y;
     const dist = Math.abs(p.x - g.x);
+    const wasAlert = g.alert;
     g.alert = same && dist < 200;
+    if (g.bubble) { g.bubble.t -= dt; if (g.bubble.t <= 0) g.bubble = null; }
+    if (g.alert && !wasAlert && !g.said) { g.said = true; g.bubble = { text: WD.stop[target] + '!', t: 2 }; }
     if (g.boss) g.blinkCd -= dt;
     switch (g.st) {
       case 'idle': {
@@ -931,7 +949,7 @@
       }
       case 'parry': if (g.t > 0.36) setSt(g, 'idle'); break;
       case 'blocked': guardMove(g, -g.face * 28 * dt); if (g.t > 0.32) setSt(g, 'idle'); break;
-      case 'hurt': if (g.t > 0.36) setSt(g, 'idle'); break;
+      case 'hurt': if (g.t > (g.stun || 0.36)) { g.stun = 0; setSt(g, 'idle'); } break;
     }
   }
 
@@ -953,6 +971,19 @@
   function envHazards(e, dt) {
     const r = rowOf(e.y), c = colOf(e.x), ch = cellAt(r, c);
     const grounded = onGround(e);
+    // свиток со словом
+    if (grounded && ch === 'w' && Math.abs(e.x - (c * TW + 20)) < 14) {
+      const id = scrolls.get(key(r, c)); setCell(r, c, '_'); foundWords++;
+      if (id) { SND.play('unsheathe'); spark(c * TW + 20, e.y - 10, 16, '#fff3b0', 70, 0.7, 0); openCard(id); return; }
+    }
+    // рунные ворота: подойти лицом — вопрос
+    if (grounded && e.quizCd <= 0 && ['stand', 'run', 'walk', 'skid'].includes(e.st)) {
+      for (let cc = c - 1; cc <= c + 1; cc++) {
+        const ru = runes.get(key(r, cc));
+        if (ru && !ru.solved && Math.abs(e.x - (cc * TW + 20)) < 30 && (cc * TW + 20 - e.x) * e.face > 0) { e.vx = 0; setSt(e, 'stand'); openQuiz('rune', { rune: ru }); return; }
+      }
+    }
+    if (e.quizCd > 0) e.quizCd -= dt;
     // осыпающаяся плита
     if (grounded && ch === '~') triggerCrumble(r, c);
     // плиты
@@ -1005,6 +1036,7 @@
       if (g.open < g.target) g.open = Math.min(g.target, g.open + dt * 1.3);
       else if (g.open > g.target) { g.open = Math.max(g.target, g.open - dt * (g.fast ? 2 : 0.33)); if (g.open <= 0) g.fast = false; }
     }
+    for (const [, ru] of runes) if (ru.solved && ru.open < 1) ru.open = Math.min(1, ru.open + dt * 1.2);
     for (const [k, s] of spikes) { if (s.near > 0) { s.out = Math.min(1, s.out + dt * 8); s.near -= dt; } else s.out = Math.max(0, s.out - dt * 1.5); }
     if (exitOpening && exitOpen < 1) { exitOpen = Math.min(1, exitOpen + dt * 0.5); if (Math.random() < 0.3) shake = Math.max(shake, 0.05); }
     // осыпание
@@ -1052,7 +1084,8 @@
   // ───────────────────────── Обновление ─────────────────────────
   function update(dt) {
     readInput();
-    if (scene === 'title' || scene === 'story' || scene === 'controls' || scene === 'victory') { updateMenu(dt); endInput(); return; }
+    if (scene === 'train') { if (overlay) updateOverlay(dt); else scene = 'title'; endInput(); return; }
+    if (['title', 'story', 'controls', 'victory', 'pick', 'dict'].includes(scene)) { updateMenu(dt); endInput(); return; }
     if (scene !== 'game') { endInput(); return; }
     if (pressed('pause')) { paused = !paused; if (paused) menuSel = 0; }
     if (paused) { updatePauseMenu(); endInput(); return; }
@@ -1061,7 +1094,8 @@
       if (deathTimer > 0.8 && (pressed('a') || pressed('b') || pressed('enter') || pressed('up'))) continueAfterDeath();
       endInput(); return;
     }
-    if (player.st !== 'ring' && player.st !== 'exit') {
+    if (overlay) { updateOverlay(dt); endInput(); return; }
+    if (timed && player.st !== 'ring' && player.st !== 'exit') {
       timeLeft -= dt;
       if (timeLeft <= 0) { timeLeft = 0; gameOverState = 'timeup'; deathTimer = 0; SND.play('deathTune'); }
       const m = Math.ceil(timeLeft / 60);
@@ -1324,7 +1358,51 @@
       if (ch === 'f') drawFire(x + 20, yF - 6, fireLevel(r, col), col);
       if (ch === 'h' || ch === 'H' || ch === 'x') drawPotion(x + 20, yF - 7, ch, col);
       if (ch === 's') drawSwordItem(x + 20, yF - 9);
+      if (ch === 'w') drawScroll(x + 20, yF - 12, col);
+      if (ch === 'Q') drawRune(x, yTop, runes.get(key(r, col)));
     }
+  }
+  function drawScroll(x, y, seed) {
+    const b = Math.sin(gameTime * 2.5 + seed) * 2.5;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(x, y + b, 0, x, y + b, 22);
+    gr.addColorStop(0, 'rgba(255,230,150,0.55)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+    ctx.fillStyle = gr; ctx.fillRect(x - 24, y - 24 + b, 48, 48); ctx.restore();
+    ctx.fillStyle = '#f4e4bc'; ctx.fillRect(x - 9, y - 5 + b, 18, 10);
+    ctx.fillStyle = '#d9c08a'; roundRect(x - 11, y - 7 + b, 4, 14, 2); ctx.fill(); roundRect(x + 7, y - 7 + b, 4, 14, 2); ctx.fill();
+    ctx.fillStyle = '#e63946'; ctx.fillRect(x - 1.5, y - 5 + b, 3, 10);
+    ctx.strokeStyle = 'rgba(90,42,6,0.6)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(x - 6, y - 2 + b); ctx.lineTo(x - 3, y - 2 + b); ctx.moveTo(x + 3, y + 1 + b); ctx.lineTo(x + 6, y + 1 + b); ctx.stroke();
+  }
+  function drawRune(x, yTop, ru) {
+    const open = ru ? ru.open : 0, a = 1 - open, cx = x + 20, yF = yTop + TH - 7;
+    // каменные столбы
+    ctx.fillStyle = shade(theme.blockL, -0.05);
+    ctx.fillRect(cx - 15, yTop + 6, 5, yF - yTop - 6); ctx.fillRect(cx + 10, yTop + 6, 5, yF - yTop - 6);
+    ctx.fillStyle = theme.o2; ctx.fillRect(cx - 17, yTop + 4, 34, 4);
+    if (a <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = a; ctx.globalCompositeOperation = 'lighter';
+    const pulse = 0.6 + Math.sin(gameTime * 4 + x) * 0.25;
+    const top = yTop + 8 + open * 60;
+    for (let i = 0; i < 3; i++) {
+      const bx = cx - 6 + i * 6;
+      const gr = ctx.createLinearGradient(bx - 3, 0, bx + 3, 0);
+      gr.addColorStop(0, 'rgba(46,196,182,0)'); gr.addColorStop(0.5, `rgba(125,226,252,${pulse})`); gr.addColorStop(1, 'rgba(46,196,182,0)');
+      ctx.fillStyle = gr; ctx.fillRect(bx - 3, top, 6, yF - top);
+    }
+    ctx.restore();
+    ctx.save(); ctx.globalAlpha = a;
+    ctx.fillStyle = '#130828'; ctx.beginPath(); ctx.arc(cx, yTop + 40, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7de2fc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, yTop + 40, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 12px "Trebuchet MS", Roboto, sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('?', cx, yTop + 40.5);
+    ctx.restore();
+  }
+  function label(s, x, y, col) {
+    ctx.font = 'bold 7px "Trebuchet MS", "Segoe UI", Roboto, sans-serif';
+    const w = ctx.measureText(s).width + 6;
+    ctx.fillStyle = 'rgba(10,5,20,0.75)'; roundRect(x - w / 2, y - 5.5, w, 11, 3); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col || '#fff4d6'; ctx.fillText(s, x, y + 0.5);
   }
   function drawFlame(x, y, seed) {
     const t = gameTime * 9 + seed;
@@ -1379,6 +1457,7 @@
       }
       return;
     }
+    label(WD.exit[target], x + 20, yTop + 2, '#ffd23f');
     const h = (yF - (yTop + 28)) * (1 - exitOpen);
     if (exitOpen > 0) { // свет за дверью
       const gr = ctx.createLinearGradient(0, yTop + 20, 0, yF);
@@ -1447,7 +1526,8 @@
     if (lvl > 0.95 && Math.random() < 0.02) SND.play('fire');
   }
   function drawPotion(x, y, ch, seed) {
-    const big = ch === 'H', col = ch === 'h' ? '#ff3b5c' : ch === 'H' ? '#2ee59d' : '#7b2cff';
+    const big = ch === 'H', col = '#f6a440'; // все зелья одного цвета — различаются только надписью
+    label(WD[ch === 'h' ? 'heal' : ch === 'H' ? 'life' : 'poison'][target], x, y - (big ? 30 : 25));
     const s = big ? 1.35 : 1;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1517,6 +1597,7 @@
     if (touchUI) drawControls();
     if (banner) drawBanner();
     if (gameOverState) drawGameOver();
+    if (overlay) renderOverlay();
     if (paused) drawPause();
   }
   function drawEntity(e) {
@@ -1536,6 +1617,13 @@
         ctx.fillStyle = gr; ctx.fillRect(e.x - 50, e.y - 84, 100, 100); ctx.restore();
       }
       drawFigure(e.x, e.y, e.face, e.pose, e.pal, { sword: e.alive, swipe: e.swipe > 0 ? e.swipe * 0.6 : 0, alpha });
+      if (e.bubble && e.alive) {
+        ctx.font = 'bold 10px "Trebuchet MS", "Segoe UI", Roboto, sans-serif';
+        const w = ctx.measureText(e.bubble.text).width + 12, bx = e.x, by = e.y - 90;
+        ctx.fillStyle = '#fff8e7'; roundRect(bx - w / 2, by - 9, w, 18, 8); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bx - 4, by + 8); ctx.lineTo(bx + 2, by + 15); ctx.lineTo(bx + 4, by + 8); ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7a1020'; ctx.fillText(e.bubble.text, bx, by + 0.5);
+      }
     }
   }
   function drawSideBorders() {
@@ -1572,7 +1660,9 @@
     if (msg) { text(msg.text, OX + RW / 2, hy, 12, '#fff4d6', true); }
     else {
       const m = Math.floor(timeLeft / 60), s = Math.floor(timeLeft % 60);
-      text(`${tr('levelNames')[levelIdx]} · ${m}:${String(s).padStart(2, '0')}`, OX + RW / 2, hy, 11, timeLeft < 60 ? '#ff8a8a' : '#c9b8e8', false);
+      const words = `${tr('words')} ${foundWords}/8`;
+      if (timed) text(`${tr('levelNames')[levelIdx]} · ${words} · ${m}:${String(s).padStart(2, '0')}`, OX + RW / 2, hy, 11, timeLeft < 60 ? '#ff8a8a' : '#c9b8e8', false);
+      else text(`${tr('levelNames')[levelIdx]} · ${words}`, OX + RW / 2, hy, 11, '#c9b8e8', false);
     }
   }
   function text(s, x, y, size, col, bold, align) {
@@ -1617,6 +1707,175 @@
     ctx.restore();
   }
 
+
+  // ───────────────────────── Обучение: карточки, вопросы, экзамен ─────────────────────────
+  let voiceWarned = false, toast = null, lastAsked = null;
+  function say(id) {
+    const ok = LRN.speak(WD[id][target], target);
+    if (!ok && !voiceWarned) { voiceWarned = true; toast = { text: tr('noVoice'), t: 3.5 }; }
+  }
+  function levelPool() {
+    const lw = LRN.LEVEL_WORDS[levelIdx], seen = LRN.seenIds(target);
+    const p = lw.filter((id) => seen.includes(id));
+    return p.length ? p : lw;
+  }
+  function newQ(pool) {
+    const q = LRN.makeQuestion(target, lang, pool, lastAsked);
+    lastAsked = q.id;
+    if (q.dir === 'fromTarget') setTimeout(() => say(q.id), 250);
+    return q;
+  }
+  function openCard(id) { LRN.markSeen(target, id); overlay = { type: 'card', id, t: 0 }; say(id); }
+  function openQuiz(kind, extra) {
+    overlay = Object.assign({ type: 'quiz', kind, sel: 0, res: null, t: 0, n: 0, correct: 0, total: 0, limit: kind === 'boss' ? 10 : 0 }, extra || {});
+    overlay.q = newQ(kind === 'train' ? overlay.pool : levelPool());
+  }
+  function openReview(done) { openQuiz('review', { total: 4, done, pool: LRN.LEVEL_WORDS[levelIdx] }); overlay.q = newQ(overlay.pool); }
+  function openTraining() {
+    scene = 'train';
+    const pool = LRN.seenIds(target);
+    if (pool.length < 3) { overlay = { type: 'info', text: tr('needMoreWords'), t: 0 }; return; }
+    openQuiz('train', { pool });
+  }
+  function answer(i) {
+    const ov = overlay;
+    if (!ov || ov.type !== 'quiz' || ov.res) return;
+    const ok = i === ov.q.answer;
+    LRN.markAnswer(target, ov.q.id, ok);
+    ov.res = { ok, picked: i, t: 0 };
+    SND.play(ok ? 'correct' : 'wrong');
+    setTimeout(() => say(ov.q.id), 150);
+  }
+  function resolveQuiz(ov) {
+    const ok = ov.res.ok;
+    if (ov.kind === 'rune') {
+      overlay = null;
+      if (ok) { ov.rune.solved = true; SND.play('gate'); showMsg(tr('correct'), 1.5); if (timed) timeLeft += 10; spark(ov.rune.c * TW + 20, player.y - 40, 20, '#7de2fc', 90, 0.8, 0); }
+      else { player.hp = Math.max(1, player.hp - 1); flash = 0.25; SND.play('hurt'); player.quizCd = 1.2; moveX(player, -player.face * 16); }
+      return;
+    }
+    if (ov.kind === 'boss') {
+      overlay = null;
+      const b = ov.boss;
+      if (ok) { b.stun = 2.6; setSt(b, 'hurt'); showMsg(tr('bossStunned'), 2.5); spark(b.x, b.y - 60, 20, '#ffe066', 90, 0.8, 0); }
+      else { b.hp = Math.min(b.maxHp, b.hp + 2); player.hp = Math.max(1, player.hp - 1); flash = 0.25; showMsg(tr('bossHealed'), 2.5); spark(b.x, b.y - 40, 25, '#c77dff', 100, 0.8, 0); }
+      return;
+    }
+    ov.n++; if (ok) ov.correct++;
+    if (ov.kind === 'review' && ov.n >= ov.total) {
+      ov.stage = 'done';
+      ov.stars = ov.correct >= 4 ? 3 : ov.correct >= 3 ? 2 : 1;
+      LRN.setStars(target, levelIdx, ov.stars);
+      SND.play(ov.stars === 3 ? 'victory' : 'jingle');
+      return;
+    }
+    ov.q = newQ(ov.pool || levelPool()); ov.sel = 0; ov.res = null; ov.t = 0;
+  }
+  function closeOverlay() {
+    const ov = overlay; overlay = null;
+    if (ov && ov.kind === 'review' && ov.done) ov.done();
+    if (ov && (ov.type === 'info' || ov.kind === 'train')) scene = 'title';
+  }
+  function updateOverlay(dt) {
+    const ov = overlay; ov.t += dt;
+    const ok = pressed('enter') || pressed('a') || pressed('b');
+    if (ov.type === 'card' || ov.type === 'info') {
+      if (ov.type === 'card' && pressed('up')) say(ov.id);
+      if (ov.t > 0.35 && (ok || pressed('down'))) closeOverlay();
+      return;
+    }
+    if (ov.stage === 'done') { if (ov.t > 0.5 && ok) closeOverlay(); return; }
+    if (ov.kind === 'train' && pressed('pause')) { closeOverlay(); return; }
+    if (!ov.res) {
+      if (pressed('down') || pressed('right')) ov.sel = (ov.sel + 1) % 3;
+      if (pressed('up') || pressed('left')) ov.sel = (ov.sel + 2) % 3;
+      if (ov.t > 0.3 && ok) answer(ov.sel);
+      if (ov.limit && ov.t > ov.limit) answer(-1);
+    } else {
+      ov.res.t += dt;
+      if (ov.res.t > (ov.res.ok ? 0.9 : 1.9)) { if (ov.stage !== 'done') { const was = ov.stage; resolveQuiz(ov); if (overlay && overlay.stage === 'done') overlay.t = 0; void was; } }
+    }
+  }
+  function starShape(x, y, r, fill) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = '#ffd23f'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,210,63,0.6)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+  }
+  function uiButton(x, y, w, h, label, act, style, size) {
+    buttons.push({ x, y, w, h, act });
+    const cols = { gold: ['rgba(255,210,63,0.95)', 'rgba(230,120,30,0.95)', '#2a1200'], dark: ['rgba(40,20,70,0.92)', 'rgba(20,10,40,0.92)', '#fbeec1'], ok: ['#2ec46b', '#1a8a48', '#ffffff'], bad: ['#e63946', '#a01f2a', '#ffffff'], sel: ['rgba(125,226,252,0.95)', 'rgba(46,140,200,0.95)', '#08202a'] }[style || 'dark'];
+    const gr = ctx.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1]);
+    ctx.fillStyle = gr; roundRect(x, y, w, h, 6); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,230,160,0.7)'; ctx.lineWidth = 1; roundRect(x, y, w, h, 6); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    text(label, x + w / 2, y + h / 2 + 0.5, size || 12, cols[2], true);
+  }
+  function speakerIcon(x, y, act) {
+    buttons.push({ x: x - 12, y: y - 12, w: 24, h: 24, act });
+    ctx.fillStyle = 'rgba(125,226,252,0.25)'; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7de2fc'; ctx.beginPath(); ctx.moveTo(x - 6, y - 3); ctx.lineTo(x - 3, y - 3); ctx.lineTo(x + 1, y - 7); ctx.lineTo(x + 1, y + 7); ctx.lineTo(x - 3, y + 3); ctx.lineTo(x - 6, y + 3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7de2fc'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(x + 1, y, 5, -0.8, 0.8); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 1, y, 8, -0.8, 0.8); ctx.stroke();
+  }
+  function renderOverlay() {
+    const ov = overlay, cx = VW / 2;
+    ctx.fillStyle = 'rgba(5,3,12,0.72)'; ctx.fillRect(0, 0, VW, H);
+    const pw = 320, px = cx - pw / 2, py = 22, ph = 228;
+    const pg = ctx.createLinearGradient(0, py, 0, py + ph); pg.addColorStop(0, '#2a1450'); pg.addColorStop(1, '#130828');
+    ctx.fillStyle = pg; roundRect(px, py, pw, ph, 12); ctx.fill();
+    ctx.strokeStyle = theme.o2 || '#ffd23f'; ctx.lineWidth = 1.5; roundRect(px, py, pw, ph, 12); ctx.stroke();
+    ctx.strokeStyle = 'rgba(125,226,252,0.35)'; ctx.lineWidth = 1; roundRect(px + 4, py + 4, pw - 8, ph - 8, 9); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    if (ov.type === 'info') {
+      text(ov.text, cx, 110, 13, '#fff4d6', true);
+      uiButton(cx - 60, 180, 120, 28, tr('back'), closeOverlay, 'gold');
+      return;
+    }
+    if (ov.type === 'card') {
+      const w = WD[ov.id], lvl = LRN.LEVEL_WORDS.findIndex((l) => l.includes(ov.id));
+      text(tr('newWord'), cx, 44, 14, '#7de2fc', true);
+      if (lvl >= 0) text(LRN.TOPICS[lvl][lang], cx, 62, 10, '#c9b8e8', false);
+      // свиток
+      ctx.fillStyle = '#f4e4bc'; roundRect(cx - 120, 76, 240, 58, 6); ctx.fill();
+      ctx.fillStyle = '#d9c08a'; roundRect(cx - 126, 72, 12, 66, 5); ctx.fill(); roundRect(cx + 114, 72, 12, 66, 5); ctx.fill();
+      ctx.font = `bold ${w[target].length > 11 ? 22 : 28}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`;
+      ctx.fillStyle = '#5a2a06'; ctx.fillText(w[target], cx, 101);
+      text(LRN.NATIVE[target], cx, 125, 9, '#8a5a2a', false);
+      text(`= ${w[lang]}`, cx, 154, 16, '#ffffff', true);
+      uiButton(cx - 130, 186, 120, 30, tr('listen'), () => say(ov.id), 'sel');
+      uiButton(cx + 10, 186, 120, 30, tr('next'), closeOverlay, 'gold');
+      return;
+    }
+    // вопросы
+    const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}` };
+    text(titles[ov.kind], cx, 42, 13, ov.kind === 'boss' ? '#ff8fd0' : '#7de2fc', true);
+    if (ov.stage === 'done') {
+      text(tr('reviewResult')(ov.correct, ov.total), cx, 84, 13, '#ffffff', true);
+      for (let i = 0; i < 3; i++) starShape(cx - 40 + i * 40, 128, 16, i < ov.stars);
+      uiButton(cx - 70, 180, 140, 30, tr('next'), closeOverlay, 'gold');
+      return;
+    }
+    const q = ov.q;
+    text(q.dir === 'toTarget' ? tr('askToTarget')(tr('langAdverb')[target]) : tr('askFromTarget'), cx, 62, 11, '#c9b8e8', false);
+    ctx.font = `bold ${q.prompt.length > 12 ? 18 : 22}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`;
+    const pwid = ctx.measureText(q.prompt).width;
+    text(q.prompt, cx, 86, q.prompt.length > 12 ? 18 : 22, '#ffd23f', true);
+    if (q.dir === 'fromTarget') speakerIcon(cx + pwid / 2 + 18, 86, () => say(q.id));
+    for (let i = 0; i < 3; i++) {
+      let style = i === ov.sel && !ov.res ? 'sel' : 'dark';
+      if (ov.res) { if (i === q.answer) style = 'ok'; else if (i === ov.res.picked) style = 'bad'; }
+      uiButton(cx - 120, 106 + i * 34, 240, 28, q.labels[i], () => { ov.sel = i; answer(i); }, style, 13);
+    }
+    if (ov.res) text(ov.res.ok ? tr('correct') : `${tr('wrong')} ${WD[q.id][target]} = ${WD[q.id][lang]}`, cx, 216, 11, ov.res.ok ? '#7dffb3' : '#ff9a9a', true);
+    if (ov.limit && !ov.res) {
+      const k = clamp(1 - ov.t / ov.limit, 0, 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(cx - 120, 222, 240, 4);
+      ctx.fillStyle = k > 0.3 ? '#c77dff' : '#ff3355'; ctx.fillRect(cx - 120, 222, 240 * k, 4);
+    }
+    if (ov.kind === 'train') uiButton(cx - 45, 226, 90, 18, tr('back'), closeOverlay, 'dark', 9);
+  }
+
   // ───────────────────────── Меню и экраны ─────────────────────────
   let menuSel = 0, menuItems = [], menuT = 0;
   const buttons = [];
@@ -1624,15 +1883,28 @@
     for (const b of buttons) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { SND.play('select'); b.act(); return; }
     if (scene === 'game' && gameOverState && deathTimer > 0.8) continueAfterDeath();
   }
-  function setLang(l) { lang = l; store.set('lang', l); }
+  function setLang(l) { lang = l; store.set('lang', l); fixTarget(); store.set('target', target); }
+  let pickStart = false, storyStart = false, dictPage = 0;
+  function startPick(thenPlay) { pickStart = thenPlay; scene = 'pick'; menuSel = 0; }
   function titleMenu() {
     const save = store.get('save', null);
     const items = [];
-    items.push({ label: tr('newGame'), act: newGame });
+    items.push({ label: tr('newGame'), act: () => startPick(true) });
     if (save) items.push({ label: tr('cont'), act: () => continueGame(save) });
-    items.push({ label: tr('story'), act: () => { scene = 'story'; } });
+    items.push({ label: tr('dictionary'), act: () => { scene = 'dict'; dictPage = 0; } });
+    items.push({ label: tr('training'), act: openTraining });
+    items.push({ label: tr('story'), act: () => { storyStart = false; scene = 'story'; } });
     items.push({ label: tr('controls'), act: () => { scene = 'controls'; } });
     items.push({ label: soundOn ? tr('soundOn') : tr('soundOff'), act: toggleSound });
+    items.push({ label: timed ? tr('timerOn') : tr('timerOff'), act: () => { timed = !timed; store.set('timed', timed); } });
+    return items;
+  }
+  function pickItems() {
+    const items = LRN.TARGETS.filter((t) => t !== lang).map((t) => ({
+      label: `${LRN.NATIVE[t]} — ${LRN.NAMES[lang][t]}`,
+      act: () => { target = t; store.set('target', t); if (pickStart) { storyStart = true; scene = 'story'; } else scene = 'title'; }
+    }));
+    items.push({ label: tr('back'), act: () => { scene = 'title'; } });
     return items;
   }
   function toggleSound() { soundOn = !soundOn; store.set('sound', soundOn); SND.setEnabled(soundOn); }
@@ -1642,20 +1914,29 @@
     banner.t = 3.2;
   }
   function continueGame(s) {
+    if (s.target && s.target !== lang) target = s.target;
     SND.stopMusic(); timeLeft = s.time || TIME_TOTAL; levelStart = s; scene = 'game'; paused = false; lastMinuteShown = -1;
     loadLevel(s.level, s);
   }
   function updateMenu(dt) {
     menuT += dt;
-    if (scene === 'title') {
-      menuItems = titleMenu();
+    const go = pressed('enter') || pressed('a') || pressed('b');
+    if (scene === 'title' || scene === 'pick') {
+      menuItems = scene === 'title' ? titleMenu() : pickItems();
+      const rows = scene === 'title' ? Math.ceil(menuItems.length / 2) : menuItems.length;
       if (pressed('down')) { menuSel = (menuSel + 1) % menuItems.length; SND.play('select'); }
       if (pressed('up')) { menuSel = (menuSel + menuItems.length - 1) % menuItems.length; SND.play('select'); }
-      if (pressed('left') || pressed('right')) { const ls = ['ru', 'kk', 'en']; setLang(ls[(ls.indexOf(lang) + (pressed('right') ? 1 : 2)) % 3]); SND.play('select'); }
+      if (scene === 'title' && pressed('right')) menuSel = Math.min(menuItems.length - 1, menuSel + rows);
+      if (scene === 'title' && pressed('left')) menuSel = Math.max(0, menuSel - rows);
       menuSel = clamp(menuSel, 0, menuItems.length - 1);
-      if (pressed('enter') || pressed('a') || pressed('b')) { SND.init(); SND.play('select'); menuItems[menuSel].act(); }
+      if (go) { SND.init(); SND.play('select'); const it = menuItems[menuSel]; menuSel = 0; it.act(); }
+      if (scene === 'pick' && pressed('pause')) scene = 'title';
+    } else if (scene === 'dict') {
+      if (pressed('right')) dictPage = (dictPage + 1) % 5;
+      if (pressed('left')) dictPage = (dictPage + 4) % 5;
+      if (go || pressed('pause')) scene = 'title';
     } else if (scene === 'story' || scene === 'controls') {
-      if (pressed('enter') || pressed('a') || pressed('b') || pressed('pause')) { scene = 'title'; SND.play('select'); }
+      if (go || pressed('pause')) { SND.play('select'); if (scene === 'story' && storyStart) { storyStart = false; newGame(); } else scene = 'title'; }
     } else if (scene === 'victory') {
       victoryT += dt;
       if (victoryT > 2 && (pressed('enter') || pressed('a') || pressed('b'))) { scene = 'title'; SND.startMusic(); }
@@ -1743,10 +2024,24 @@
     text(tr('subtitle'), cx, 62, 12, '#7de2fc', true);
     // герой на титуле
     drawFigure(cx - 150, 236, 1, sampleAnim('idle', menuT), PAL_HERO, { sheath: true });
+    // изучаемый язык
+    const chip = `${tr('learning')}: ${LRN.NATIVE[target]} · ${tr('change')} ▸`;
+    ctx.font = 'bold 10px "Trebuchet MS", Roboto, sans-serif';
+    const cw = ctx.measureText(chip).width + 20;
+    buttons.push({ x: cx - cw / 2, y: 72, w: cw, h: 18, act: () => startPick(false) });
+    ctx.fillStyle = 'rgba(46,196,182,0.85)'; roundRect(cx - cw / 2, 72, cw, 18, 9); ctx.fill();
+    text(chip, cx, 81.5, 10, '#06201c', true);
     menuItems = titleMenu();
-    drawButtonList(menuItems, cx, 80, 170, 22, 6);
+    const rows = Math.ceil(menuItems.length / 2);
+    menuItems.forEach((it, i) => {
+      const col = i < rows ? 0 : 1, row = i % rows, w = 150, h = 24;
+      const x = col ? cx + 6 : cx - 6 - w, y = 98 + row * 30, sel = i === menuSel;
+      uiButton(x, y, w, h, it.label, it.act, sel ? 'gold' : 'dark', it.label.length > 17 ? 10 : 11.5);
+    });
     drawLangChips(8);
-    text('v1.0', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
+    const st = LRN.stars(target).reduce((a, b) => a + (b || 0), 0);
+    text(`${tr('learnedWords')(LRN.learnedCount(target))} · ★ ${st}/15`, VW - 12, H - 9, 8.5, 'rgba(255,255,255,0.65)', false, 'right');
+    text('v2.0', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
   }
   function renderTextScreen(lines, title) {
     ctx.setTransform(K, 0, 0, K, 0, 0);
@@ -1758,7 +2053,51 @@
     text(title, VW / 2, 32, 15, '#ffd23f', true);
     lines.forEach((l, i) => text(l, VW / 2, 56 + i * 17, lines.length > 7 ? 9.5 : 11, '#f4ead2', false));
     menuSel = 0;
-    drawButtonList([{ label: tr('back'), act: () => { scene = 'title'; } }], VW / 2, H - 46, 120, 22, 0);
+    const startNow = scene === 'story' && storyStart;
+    drawButtonList([{ label: startNow ? tr('next') : tr('back'), act: () => { if (startNow) { storyStart = false; newGame(); } else scene = 'title'; } }], VW / 2, H - 46, 120, 22, 0);
+  }
+  function renderPick() {
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    buttons.length = 0;
+    drawSkyScene(menuT, false);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    text(tr('chooseTarget'), VW / 2, 40, 18, '#ffd23f', true);
+    const items = pickItems();
+    items.forEach((it, i) => uiButton(VW / 2 - 120, 70 + i * 40, 240, 32, it.label, it.act, i === menuSel ? 'gold' : 'dark', i < items.length - 1 ? 14 : 11));
+    drawLangChips(8);
+  }
+  function renderDict() {
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    buttons.length = 0;
+    drawSkyScene(menuT, false);
+    ctx.fillStyle = 'rgba(8,4,20,0.85)'; roundRect(16, 10, VW - 32, H - 20, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,63,0.6)'; roundRect(16, 10, VW - 32, H - 20, 10); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const cx = VW / 2, pg = dictPage, ids = LRN.LEVEL_WORDS[pg];
+    text(`${tr('dictionary')} · ${LRN.NATIVE[target]}`, cx, 26, 14, '#ffd23f', true);
+    text(`${pg + 1}/5 · ${LRN.TOPICS[pg][lang]} · ${tr('levelNames')[pg]}`, cx, 44, 10.5, '#7de2fc', true);
+    const st = LRN.stars(target)[pg] || 0;
+    for (let i = 0; i < 3; i++) starShape(cx - 14 + i * 14, 58, 5, i < st);
+    ids.forEach((id, i) => {
+      const col = i % 2, row = Math.floor(i / 2), w = 180, h = 34;
+      const x = col ? cx + 6 : cx - 6 - w, y = 70 + row * 38, m = LRN.mastery(target, id);
+      ctx.fillStyle = m >= 0 ? 'rgba(46,196,182,0.14)' : 'rgba(255,255,255,0.05)'; roundRect(x, y, w, h, 6); ctx.fill();
+      if (m < 0) { text(tr('locked'), x + w / 2, y + h / 2, 11, 'rgba(255,255,255,0.35)', true); return; }
+      buttons.push({ x, y, w, h, act: () => say(id) });
+      text(WD[id][target], x + 10, y + 12, 12.5, '#ffd23f', true, 'left');
+      text(WD[id][lang], x + 10, y + 26, 9.5, '#f4ead2', false, 'left');
+      for (let k = 0; k < 3; k++) gem(x + w - 34 + k * 10, y + h / 2, 4, k < m, '#7dffb3');
+      ctx.textAlign = 'center';
+    });
+    uiButton(24, H / 2 - 16, 26, 32, '◀', () => { dictPage = (dictPage + 4) % 5; }, 'dark', 12);
+    uiButton(VW - 50, H / 2 - 16, 26, 32, '▶', () => { dictPage = (dictPage + 1) % 5; }, 'dark', 12);
+    text(`${tr('learnedWords')(LRN.learnedCount(target))} · ${tr('tapToHear')}`, cx, 228, 9, '#c9b8e8', false);
+    uiButton(cx - 50, 238, 100, 20, tr('back'), () => { scene = 'title'; }, 'gold', 10);
+  }
+  function renderTrain() {
+    ctx.setTransform(K, 0, 0, K, 0, 0);
+    drawSkyScene(menuT, false);
+    if (overlay) renderOverlay();
   }
   function renderVictory() {
     ctx.setTransform(K, 0, 0, K, 0, 0);
@@ -1768,7 +2107,8 @@
     text(tr('victoryTitle'), VW / 2, 40, 28, '#fff3b0', true);
     tr('victoryText').forEach((l, i) => text(l, VW / 2, 78 + i * 18, 12, '#ffffff', false));
     const m = Math.floor(timeLeft / 60), s = String(Math.floor(timeLeft % 60)).padStart(2, '0');
-    text(tr('timeLeftFinal')(m, s), VW / 2, 142, 12, '#ffe08a', true);
+    const st = LRN.stars(target).reduce((a, b) => a + (b || 0), 0);
+    text(timed ? tr('timeLeftFinal')(m, s) : `${tr('learnedWords')(LRN.learnedCount(target))} · ${tr('starsTotal')(st)}`, VW / 2, 142, 12, '#ffe08a', true);
     drawFigure(VW / 2, 236, 1, sampleAnim('idle', menuT), PAL_HERO, { sheath: true });
     if (Math.random() < 0.2) spark(rand(0, VW), rand(0, 120), 6, ['#ffd23f', '#ff5d8f', '#7de2fc'][Math.floor(Math.random() * 3)], 80, 1.2, 60);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= 1 / 60; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += p.g / 60; p.x += p.vx / 60; p.y += p.vy / 60; ctx.globalAlpha = p.life / p.max; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 2, 2); }
@@ -1805,23 +2145,32 @@
   }
   function render() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    buttons.length = 0;
     if (scene === 'game') renderGame();
+    else if (scene === 'pick') renderPick();
+    else if (scene === 'dict') renderDict();
+    else if (scene === 'train') renderTrain();
     else if (scene === 'title') renderTitle();
     else if (scene === 'story') renderTextScreen(tr('storyText'), tr('story'));
     else if (scene === 'controls') renderTextScreen(tr('controlsText'), tr('controls'));
     else if (scene === 'victory') renderVictory();
+    if (toast) {
+      toast.t -= 1 / 60; if (toast.t <= 0) toast = null;
+      else { ctx.setTransform(K, 0, 0, K, 0, 0); ctx.fillStyle = 'rgba(10,5,20,0.85)'; roundRect(VW / 2 - 170, 4, 340, 20, 8); ctx.fill(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; text(toast.text, VW / 2, 14.5, 9.5, '#ffd8a8', true); }
+    }
   }
 
   // Кнопка «Назад» Android: пауза в игре, выход из главного меню
   window.aqBack = function () {
     if (scene === 'game') { paused = !paused; menuSel = 0; return 'handled'; }
-    if (scene !== 'title') { scene = 'title'; return 'handled'; }
+    if (scene !== 'title') { overlay = null; scene = 'title'; return 'handled'; }
     return 'exit';
   };
   // Отладочный доступ для автотестов
   window.AQ_DEBUG = {
     get state() { return { scene, levelIdx, player, guards, timeLeft, gameOverState, curRoom }; },
-    newGame, loadLevel: (i) => loadLevel(i, { maxHp: 3, sword: true }), setLang, keys: kb
+    newGame, loadLevel: (i) => loadLevel(i, { maxHp: 3, sword: true }), setLang, keys: kb,
+    get overlay() { return overlay; }, answer, runes: () => [...runes.values()].map((r) => ({ c: r.c, open: +r.open.toFixed(2), solved: r.solved })), setTarget: (t) => { target = t; }, openTraining, scene: (s) => { scene = s; }
   };
 
   window.addEventListener('resize', resize);

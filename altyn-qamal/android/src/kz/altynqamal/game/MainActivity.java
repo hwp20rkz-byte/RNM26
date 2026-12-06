@@ -5,16 +5,44 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
+import android.speech.tts.TextToSpeech;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.util.Locale;
+
 /** Полноэкранная оболочка: игра целиком лежит в assets/www и работает офлайн. */
 public class MainActivity extends Activity {
     private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady;
+
+    /** Озвучка изучаемых слов: вызывается из JS как AndroidTTS.speak(text, "en" | "kk" | "pl"). */
+    public class TtsBridge {
+        @JavascriptInterface
+        public boolean speak(String text, String lang) {
+            if (tts == null || !ttsReady || text == null) return false;
+            Locale loc = "kk".equals(lang) ? new Locale("kk", "KZ") : "pl".equals(lang) ? new Locale("pl", "PL")
+                    : "ru".equals(lang) ? new Locale("ru", "RU") : Locale.US;
+            int r = tts.setLanguage(loc);
+            if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false;
+            tts.setSpeechRate(0.85f);
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "aq");
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean available(String lang) {
+            if (tts == null || !ttsReady) return false;
+            Locale loc = "kk".equals(lang) ? new Locale("kk", "KZ") : "pl".equals(lang) ? new Locale("pl", "PL") : Locale.US;
+            return tts.isLanguageAvailable(loc) >= TextToSpeech.LANG_AVAILABLE;
+        }
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +69,11 @@ public class MainActivity extends Activity {
         s.setDisplayZoomControls(false);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
+        tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+            @Override
+            public void onInit(int status) { ttsReady = status == TextToSpeech.SUCCESS; }
+        });
+        web.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -73,6 +106,12 @@ public class MainActivity extends Activity {
                 if (value == null || value.contains("exit")) finish();
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
     }
 
     @Override

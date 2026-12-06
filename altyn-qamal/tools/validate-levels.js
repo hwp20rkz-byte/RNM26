@@ -6,7 +6,7 @@ global.window = {};
 require(path.join(__dirname, '..', 'www', 'levels.js'));
 const LEVELS = global.window.AQ_LEVELS;
 
-const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKd'.split(''));
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQ'.split(''));
 let ok = true;
 
 LEVELS.forEach((lv, li) => {
@@ -21,13 +21,14 @@ LEVELS.forEach((lv, li) => {
   const st = (r, c) => r >= 0 && r < h && FLOOR.has(cell(r, c));
   const empty = (r, c) => cell(r, c) === ' ';
   const key = (r, c) => r * 1000 + c;
-  let start, exit, sword, plate;
+  let start, exit, sword, plate; const scrolls = [];
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const ch = g[r][c];
     if (ch === '@') start = [r, c];
     if (ch === 'E') exit = [r, c];
     if (ch === 's') sword = [r, c];
     if (ch === 'P') plate = [r, c];
+    if (ch === 'w') scrolls.push([r, c]);
   }
   if (!start) errs.push('no start'); if (!exit) errs.push('no exit');
   function landFrom(r, c, extra) {
@@ -70,6 +71,8 @@ LEVELS.forEach((lv, li) => {
     if (!has(exit)) errs.push('exit unreachable from start');
     if (sword && !has(sword)) errs.push('sword unreachable');
     if (plate && !has(plate)) errs.push('exit plate unreachable');
+    if (scrolls.length !== 8) errs.push(`${scrolls.length} word scrolls, expected 8`);
+    scrolls.forEach((p) => { if (!has(p)) errs.push(`scroll ${p} unreachable`); });
     if (plate && has(plate) && !reach(plate).has(key(...exit))) errs.push('exit unreachable after plate');
     // тупики: клетки, из которых выход больше недостижим
     const dead = [];
