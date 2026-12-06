@@ -62,7 +62,7 @@ window.AQ_I18N = {
       'В бою: ◀ ▶ — шаг, МЕЧ — удар, ▲ или ПРЫЖОК — блок.',
       '',
       'КЛАВИАТУРА: стрелки / WASD, Пробел — прыжок, Ctrl / J — меч,',
-      'Shift — осторожный шаг, P / Esc — пауза.  Геймпад поддерживается.'
+      'Shift — осторожный шаг, H или «?» — подсказка, P / Esc — пауза.'
     ],
     levelNames: ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Небесная башня'],
     level: 'Уровень',
@@ -156,7 +156,7 @@ window.AQ_I18N = {
       'In a fight: ◀ ▶ — step, SWORD — strike, ▲ or JUMP — parry.',
       '',
       'KEYBOARD: arrows / WASD, Space — jump, Ctrl / J — sword,',
-      'Shift — careful step, P / Esc — pause.  Gamepads supported.'
+      'Shift — careful step, H or “?” — hint, P / Esc — pause.'
     ],
     levelNames: ['The Dungeon', 'Palace Halls', 'Moon Garden', 'Halls of Fire', 'The Sky Tower'],
     level: 'Level',
@@ -250,7 +250,7 @@ window.AQ_I18N = {
       'Шайқаста: ◀ ▶ — қадам, СЕМСЕР — соққы, ▲ не СЕКІРУ — қорғану.',
       '',
       'ПЕРНЕТАҚТА: бағыттауыштар / WASD, Бос орын — секіру, Ctrl / J — семсер,',
-      'Shift — абайлап қадам, P / Esc — үзіліс.  Геймпад қолдауы бар.'
+      'Shift — абайлап қадам, H не «?» — кеңес, P / Esc — үзіліс.'
     ],
     levelNames: ['Зындан', 'Сарай залдары', 'Ай бағы', 'Отты сарайлар', 'Аспан мұнарасы'],
     level: 'Деңгей',
@@ -284,3 +284,84 @@ window.AQ_I18N = {
     btnWalk: 'ҚАДАМ'
   }
 };
+
+// Подсказки наставника и главы сюжета (v3)
+(function (T) {
+  T.ru.mentor = 'Ұстаз';
+  T.ru.hints = {
+    start: 'Цель уровня: найди плиту выхода, затем дверь. Свитки со словами помогут у рунных ворот.',
+    sword: 'Меч у тебя! МЕЧ — удар, ПРЫЖОК или ▲ — блок. Теперь ищи выход.',
+    gatePlate: 'Ворота поднялись на 9 секунд — беги к ним по стрелке!',
+    rune: 'Руна разгадана, проход открыт. Иди дальше.',
+    exitPlate: 'Путь наверх открыт! Возвращайся к двери — стрелка покажет дорогу.',
+    allWords: 'Все 8 слов собраны! Экзамен толмача будет лёгким.',
+    firstWord: 'Первое слово! Его спросят у рунных ворот и на экзамене.',
+    doorLocked: 'Дверь заперта. Сначала наступи на плиту выхода — следуй за стрелкой.',
+    boss: 'Это Қарахан! Бей мечом. Когда он колдует — отвечай быстро и верно.',
+    bossDown: 'Колдун повержен! Поднимись к Небесному колоколу.',
+    guard: 'Стражник повержен. Путь свободен.',
+    lowHp: (w) => `Мало жизней. Ищи зелье с надписью «${w}» и нажми ▼.`,
+    goal: { sword: 'Найди меч', plate: 'Найди плиту выхода', exit: 'Иди к двери выхода', boss: 'Победи Қарахана', bell: 'Ударь в колокол' },
+    tapHint: 'Подсказка'
+  };
+  T.ru.chapters = [
+    null,
+    { title: 'Глава 2. Дворцовые залы', lines: ['Ерлан выбрался из подземелья.', 'Во дворце хана тишина: купцы не могут сосчитать товар —', 'Қарахан украл у них числа.', 'Верни числа от одного до восьми!'] },
+    { title: 'Глава 3. Лунный сад', lines: ['Сад за дворцом поблёк:', 'цветы и деревья потеряли свои имена и краски.', 'Назови их на чужом языке —', 'и сад оживёт под луной.'] },
+    { title: 'Глава 4. Огненные чертоги', lines: ['В кузницах колдуна куют замки из украденных слов:', '«беги», «прыгай», «стой», «открой».', 'Освободи слова-действия —', 'и двери перестанут слушаться Қарахана.'] },
+    { title: 'Глава 5. Небесная башня', lines: ['Внизу ждут мать, отец и друзья Ерлана.', 'На вершине башни — Небесный колокол и сам Қарахан.', 'Собери последние слова', 'и ударь в колокол, чтобы город снова заговорил!'] }
+  ];
+  T.ru.chapterNext = 'В путь';
+
+  T.en.mentor = 'Ustaz';
+  T.en.hints = {
+    start: 'Level goal: find the exit plate, then the door. Word scrolls will help at the rune gates.',
+    sword: 'You have a sword! SWORD — strike, JUMP or ▲ — block. Now find the exit.',
+    gatePlate: 'The gate is up for 9 seconds — follow the arrow and run!',
+    rune: 'Rune solved, the way is open. Keep going.',
+    exitPlate: 'The way up is open! Go back to the door — follow the arrow.',
+    allWords: 'All 8 words collected! The interpreter\'s exam will be easy.',
+    firstWord: 'Your first word! It will be asked at the rune gates and in the exam.',
+    doorLocked: 'The door is locked. Step on the exit plate first — follow the arrow.',
+    boss: 'It\'s Qarakhan! Strike with the sword. When he casts a spell, answer fast.',
+    bossDown: 'The sorcerer is defeated! Climb to the Sky Bell.',
+    guard: 'Guard defeated. The way is clear.',
+    lowHp: (w) => `Low on lives. Find a potion labelled “${w}” and press ▼.`,
+    goal: { sword: 'Find the sword', plate: 'Find the exit plate', exit: 'Go to the exit door', boss: 'Defeat Qarakhan', bell: 'Ring the bell' },
+    tapHint: 'Hint'
+  };
+  T.en.chapters = [
+    null,
+    { title: 'Chapter 2. The Palace Halls', lines: ['Erlan has escaped the dungeon.', 'The khan\'s palace is silent: merchants cannot count their goods —', 'Qarakhan stole their numbers.', 'Bring back the numbers from one to eight!'] },
+    { title: 'Chapter 3. The Moon Garden', lines: ['The garden behind the palace has faded:', 'flowers and trees have lost their names and colours.', 'Name them in a new language', 'and the garden will bloom under the moon.'] },
+    { title: 'Chapter 4. The Fire Halls', lines: ['In the sorcerer\'s forges, locks are made of stolen words:', '“run”, “jump”, “stop”, “open”.', 'Free the action words', 'and the doors will stop obeying Qarakhan.'] },
+    { title: 'Chapter 5. The Sky Tower', lines: ['Erlan\'s mother, father and friends wait below.', 'At the top of the tower: the Sky Bell — and Qarakhan himself.', 'Gather the last words', 'and ring the bell so the city can speak again!'] }
+  ];
+  T.en.chapterNext = 'Onward';
+
+  T.kk.mentor = 'Ұстаз';
+  T.kk.hints = {
+    start: 'Деңгей мақсаты: шығу тақтасын тап, содан кейін есікке бар. Сөз жазылған шиыршықтар руна қақпаларында көмектеседі.',
+    sword: 'Семсер қолыңда! СЕМСЕР — соққы, СЕКІРУ немесе ▲ — қорғану. Енді шығуды ізде.',
+    gatePlate: 'Қақпа 9 секундқа көтерілді — бағыттауышпен жүгір!',
+    rune: 'Руна шешілді, жол ашық. Алға!',
+    exitPlate: 'Жоғарыға жол ашылды! Есікке қайт — бағыттауыш жол көрсетеді.',
+    allWords: 'Барлық 8 сөз жиналды! Тілмаш емтиханы оңай болады.',
+    firstWord: 'Алғашқы сөз! Оны руна қақпаларында және емтиханда сұрайды.',
+    doorLocked: 'Есік жабық. Алдымен шығу тақтасын бас — бағыттауышқа ер.',
+    boss: 'Бұл — Қарахан! Семсермен соқ. Ол сиқыр жасағанда — тез әрі дұрыс жауап бер.',
+    bossDown: 'Сиқыршы жеңілді! Көк қоңырауға көтеріл.',
+    guard: 'Күзетші жеңілді. Жол бос.',
+    lowHp: (w) => `Өмір аз. «${w}» деп жазылған сусынды тауып, ▼ бас.`,
+    goal: { sword: 'Семсерді тап', plate: 'Шығу тақтасын тап', exit: 'Шығу есігіне бар', boss: 'Қараханды жең', bell: 'Қоңырауды соқ' },
+    tapHint: 'Кеңес'
+  };
+  T.kk.chapters = [
+    null,
+    { title: '2-тарау. Сарай залдары', lines: ['Ерлан зынданнан шықты.', 'Хан сарайы үнсіз: саудагерлер тауарын санай алмайды —', 'Қарахан олардың сандарын ұрлаған.', 'Бірден сегізге дейінгі сандарды қайтар!'] },
+    { title: '3-тарау. Ай бағы', lines: ['Сарайдың артындағы бақ солып қалды:', 'гүлдер мен ағаштар аттары мен түстерін жоғалтты.', 'Оларды жаңа тілде ата —', 'сонда бақ ай астында қайта гүлдейді.'] },
+    { title: '4-тарау. Отты сарайлар', lines: ['Сиқыршының ұстаханасында ұрланған сөздерден құлып соғылады:', '«жүгір», «секір», «тоқта», «аш».', 'Әрекет сөздерін босат —', 'сонда есіктер Қараханға бағынбайды.'] },
+    { title: '5-тарау. Көк мұнара', lines: ['Төменде Ерланның анасы, әкесі мен достары күтіп тұр.', 'Мұнараның басында — Көк қоңырау және Қараханның өзі.', 'Соңғы сөздерді жина', 'да, қала қайта сөйлеуі үшін қоңырауды соқ!'] }
+  ];
+  T.kk.chapterNext = 'Алға';
+})(window.AQ_I18N);

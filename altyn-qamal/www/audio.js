@@ -1,67 +1,225 @@
 'use strict';
 // Звук: всё синтезируется WebAudio на лету, без внешних файлов.
+// Музыка: оригинальные мелодии в казахских ладах. Инструменты: домбра (щипковая струна),
+// сыбызгы (флейта), бурдон, дауылпаз (бубен), колокольчики. Общая реверберация.
 window.AQ_Audio = (function () {
-  let ac = null, master = null, musicGain = null, enabled = true;
+  let ac = null, master = null, musicGain = null, sfxGain = null, revIn = null, enabled = true;
   const pluckCache = new Map();
-  let musicTimer = null, musicStep = 0, musicOn = false;
+  let noiseB = null;
 
   function init() {
     if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
-    master = ac.createGain(); master.gain.value = enabled ? 0.7 : 0; master.connect(ac.destination);
-    musicGain = ac.createGain(); musicGain.gain.value = 0.5; musicGain.connect(master);
+    master = ac.createGain(); master.gain.value = enabled ? 0.8 : 0;
+    const comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    master.connect(comp); comp.connect(ac.destination);
+    sfxGain = ac.createGain(); sfxGain.gain.value = 0.9; sfxGain.connect(master);
+    musicGain = ac.createGain(); musicGain.gain.value = 0.45; musicGain.connect(master);
+    // реверберация: импульс из затухающего шума
+    const conv = ac.createConvolver(), len = Math.floor(ac.sampleRate * 2.4), ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+    conv.buffer = ir;
+    revIn = ac.createGain(); revIn.gain.value = 0.32;
+    const revOut = ac.createGain(); revOut.gain.value = 0.55;
+    revIn.connect(conv); conv.connect(revOut); revOut.connect(master);
+    musicGain.connect(revIn);
+    noiseB = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const nd = noiseB.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    if (pending) { const p = pending; pending = null; playTrack(p); }
   }
-  function setEnabled(v) { enabled = v; if (master) master.gain.value = v ? 0.7 : 0; }
+  function setEnabled(v) { enabled = v; if (master) master.gain.value = v ? 0.8 : 0; }
 
-  function noiseBuf(dur) {
-    const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    return b;
-  }
   function env(g, t, a, peak, dec) {
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
   }
-  function tone(type, f0, f1, dur, vol, out) {
+  function tone(type, f0, f1, dur, vol, out, when) {
     if (!ac) return;
-    const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+    const t = when || ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f0, t);
     if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    env(g, t, 0.005, vol, dur); o.connect(g); g.connect(out || master); o.start(t); o.stop(t + dur + 0.05);
+    env(g, t, 0.005, vol, dur); o.connect(g); g.connect(out || sfxGain); o.start(t); o.stop(t + dur + 0.05);
   }
-  function noise(dur, vol, filterType, f0, f1, q) {
+  function noise(dur, vol, filterType, f0, f1, q, out, when) {
     if (!ac) return;
-    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noiseBuf(dur + 0.05); f.type = filterType; f.frequency.setValueAtTime(f0, t);
+    const t = when || ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseB; f.type = filterType; f.frequency.setValueAtTime(f0, t);
     if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q || 1;
-    env(g, t, 0.004, vol, dur); s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+    env(g, t, 0.004, vol, dur); s.connect(f); f.connect(g); g.connect(out || sfxGain);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
   }
-  // Щипковая струна (Karplus–Strong) — звучит как домбра
+  // Щипковая струна (Karplus–Strong) — домбра
   function pluckBuffer(freq) {
-    const k = Math.round(freq);
+    const k = Math.round(freq * 4);
     if (pluckCache.has(k)) return pluckCache.get(k);
-    const sr = ac.sampleRate, n = Math.floor(sr * 1.6), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    const sr = ac.sampleRate, n = Math.floor(sr * 1.8), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
     const p = Math.max(2, Math.round(sr / freq)), ring = new Float32Array(p);
-    for (let i = 0; i < p; i++) ring[i] = Math.random() * 2 - 1;
+    for (let i = 0; i < p; i++) ring[i] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(i / p * Math.PI));
     let idx = 0;
     for (let i = 0; i < n; i++) {
       const nx = (idx + 1) % p, v = ring[idx];
-      ring[idx] = 0.4985 * (v + ring[nx]);
+      ring[idx] = 0.4988 * (v + ring[nx]);
       d[i] = v * 0.6; idx = nx;
     }
     pluckCache.set(k, b); return b;
   }
-  function pluck(freq, when, vol, out) {
+  function pluck(freq, when, vol, out, bright) {
     if (!ac) return;
     const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-    s.buffer = pluckBuffer(freq); f.type = 'lowpass'; f.frequency.value = 3200;
-    g.gain.value = vol; s.connect(f); f.connect(g); g.connect(out || master);
+    s.buffer = pluckBuffer(freq); f.type = 'lowpass'; f.frequency.value = bright || 3400;
+    g.gain.value = vol; s.connect(f); f.connect(g); g.connect(out || sfxGain);
     s.start(when || ac.currentTime);
   }
+  // Сыбызгы: синус + треугольник, вибрато и дыхание
+  function flute(freq, t, dur, vol, out) {
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter();
+    o.type = 'sine'; o2.type = 'triangle'; o.frequency.value = freq; o2.frequency.value = freq;
+    lfo.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(freq * 0.007, t + Math.min(0.35, dur * 0.6));
+    lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    const g2 = ac.createGain(); g2.gain.value = 0.28;
+    f.type = 'lowpass'; f.frequency.value = 2600;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(f); f.connect(out);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.07);
+    g.gain.setValueAtTime(vol * 0.85, t + Math.max(0.08, dur - 0.1));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+    [o, o2, lfo].forEach((x) => { x.start(t); x.stop(t + dur + 0.2); });
+    noise(0.09, vol * 0.25, 'bandpass', freq * 2, 0, 3, out, t); // придых
+  }
+  // Бурдон: два расстроенных «пилы» через фильтр
+  function drone(freq, t, dur, vol, out) {
+    const g = ac.createGain(), f = ac.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 520; f.Q.value = 0.7;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.25);
+    g.gain.setValueAtTime(vol, t + Math.max(0.26, dur - 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.25);
+    for (const det of [-4, 5]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = det; o.connect(f); o.start(t); o.stop(t + dur + 0.3); }
+    f.connect(g); g.connect(out);
+  }
+  // Колокольчик: негармонические обертоны
+  function bell(freq, t, vol, out) {
+    [[1, 1, 1.6], [2.76, 0.4, 0.7], [5.4, 0.15, 0.35]].forEach(([m, a, d]) => tone('sine', freq * m, 0, d, vol * a, out, t));
+  }
+  // Дауылпаз: низкий удар, шлепок, бубенцы
+  function drum(kind, t, vol, out) {
+    if (kind === 'k') { tone('sine', 120, 48, 0.28, vol, out, t); noise(0.08, vol * 0.4, 'lowpass', 400, 120, 1, out, t); }
+    else if (kind === 's') { noise(0.13, vol * 0.55, 'bandpass', 1500, 900, 1.2, out, t); tone('triangle', 240, 160, 0.08, vol * 0.25, out, t); }
+    else if (kind === 'h') noise(0.04, vol * 0.25, 'highpass', 6000, 0, 1, out, t);
+  }
   const NOTE = (n) => 220 * Math.pow(2, n / 12); // n — полутоны от A3
+
+  // ───────────── Мелодии (все оригинальные) ─────────────
+  const SC = {
+    dor: [0, 2, 3, 5, 7, 9, 10], aeo: [0, 2, 3, 5, 7, 8, 10], mix: [0, 2, 4, 5, 7, 9, 10],
+    phd: [0, 1, 4, 5, 7, 8, 10], lyd: [0, 2, 4, 6, 7, 9, 11], pmaj: [0, 2, 4, 7, 9], ion: [0, 2, 4, 5, 7, 9, 11]
+  };
+  // Партия: inst, vol, seq (ступени лада; '.' пауза, '-' тянуть ноту), oct — сдвиг в октавах
+  const TRACKS = {
+    title: { bpm: 96, root: 5, sc: 'dor', parts: [
+      { inst: 'pluck', vol: 0.5, seq: '4 4 3 4 5 4 3 2 | 3 3 2 3 4 . 2 . | 4 4 3 4 5 6 7 6 | 5 4 3 2 1 2 0 . | 4 4 3 4 5 4 3 2 | 3 3 2 3 4 . 2 . | 4 4 3 4 5 6 7 6 | 5 4 3 2 1 2 0 . | 7 . 6 7 8 7 6 5 | 6 5 4 5 4 . 3 . | 4 5 6 5 4 3 2 3 | 1 2 3 1 0 . 0 . | 7 . 6 7 8 7 6 5 | 6 5 4 5 4 . 3 . | 4 5 6 5 4 3 2 3 | 1 2 3 1 0 . . .' },
+      { inst: 'pluck', vol: 0.3, oct: -1, seq: '0 . 0 4 0 . 0 4 | 0 . 0 4 0 . 0 4 | 3 . 3 6 3 . 3 6 | 4 . 4 1 0 . 0 4' },
+      { inst: 'flute', vol: 0.16, seq: '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 7 - - - 8 - 7 - | 6 - - - 4 - - - | 4 - 5 - 6 - 5 - | 3 - - - 2 - - - | 9 - - - 8 - 7 - | 6 - - - 4 - - - | 5 - 4 - 3 - 2 - | 0 - - - - - - -' },
+      { inst: 'drone', vol: 0.07, oct: -2, seq: '0 - - - - - - - - - - - - - - - | 3 - - - - - - - 4 - - - - - - -' },
+      { inst: 'drum', vol: 0.35, seq: 'k . . h s . h . | k . h . s . h h' }
+    ] },
+    l1: { bpm: 76, root: 0, sc: 'aeo', parts: [
+      { inst: 'pluck', vol: 0.5, seq: '0 . . 2 3 . 2 . | 0 . . -1 -2 . . . | 0 . . 2 3 . 4 . | 3 2 . 0 -1 . . . | 0 . . 2 3 . 2 . | 0 . . -1 -2 . . . | 4 . . 3 4 . 5 . | 4 3 2 . 3 . . . | 2 . 1 . 0 . -1 . | -2 . -1 . 0 . . .' },
+      { inst: 'bell', vol: 0.06, oct: 1, seq: '. . . . . . . . | . . . . . . 4 . | . . . . . . . . | . . 2 . . . . . | . . . . . 6 . . | . . . . . . . . | . . . . . . . . | . 4 . . . . . .' },
+      { inst: 'drone', vol: 0.09, oct: -2, seq: '0 - - - - - - - - - - - - - - - | -2 - - - - - - - 0 - - - - - - -' },
+      { inst: 'drum', vol: 0.3, seq: 'k . . . . . . . | k . . . . . s . | k . . . . . . . | k . . . . . . h' }
+    ] },
+    l2: { bpm: 104, root: -2, sc: 'mix', parts: [
+      { inst: 'flute', vol: 0.15, seq: '4 - 5 4 3 - 2 - | 3 - 4 3 2 - 0 - | 1 2 3 4 5 - 4 - | 3 - - - . . . . | 4 - 5 4 3 - 2 - | 3 - 4 3 2 - 0 - | 1 2 3 1 0 - -1 - | 0 - - - . . . . | 7 - 6 5 6 - 4 - | 5 - 4 3 4 - 2 - | 3 4 5 6 7 - 6 5 | 4 - - - . . . . | 7 - 6 5 6 - 4 - | 5 - 4 3 4 - 2 - | 3 2 1 2 0 - - - | . . . . . . . .' },
+      { inst: 'pluck', vol: 0.32, oct: -1, seq: '0 4 7 4 0 4 7 4 | 1 5 8 5 1 5 8 5 | 2 6 9 6 2 6 9 6 | 0 4 7 4 0 4 7 4 | 3 7 10 7 3 7 10 7 | 1 5 8 5 1 5 8 5 | 4 8 11 8 4 8 11 8 | 0 4 7 4 0 . 0 .' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.32, seq: 'k . h . s . h h | k . h . s . h .' }
+    ] },
+    l3: { bpm: 84, root: 3, sc: 'pmaj', parts: [
+      { inst: 'bell', vol: 0.12, oct: 1, seq: '0 . 2 . 4 . 3 . | 2 . 1 . 0 . . . | 3 . 4 . 5 . 4 . | 3 . 2 . 1 . . . | 5 . 4 . 3 . 4 . | 2 . 3 . 1 . . . | 0 . 1 . 2 . 4 . | 3 . . . 0 . . .' },
+      { inst: 'flute', vol: 0.13, seq: '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | 5 - - - 4 - - - | 3 - - - 2 - - - | 6 - - - 5 - - - | 4 - - - - - - - | 7 - - - 6 - 5 - | 4 - - - 3 - - - | 5 - 4 - 3 - 2 - | 0 - - - - - - - | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . .' },
+      { inst: 'pluck', vol: 0.26, oct: -1, seq: '0 2 4 5 4 2 0 2 | -1 1 3 4 3 1 -1 1 | 0 2 4 5 4 2 0 2 | 1 3 5 6 5 3 1 3' },
+      { inst: 'drone', vol: 0.05, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.2, seq: 'h . . . h . . . | h . . h h . . .' }
+    ] },
+    l4: { bpm: 132, root: -5, sc: 'phd', parts: [
+      { inst: 'pluck', vol: 0.34, seq: '0 0 1 0 2 0 1 0 | 0 0 1 0 3 2 1 0' },
+      { inst: 'pluck', vol: 0.45, oct: 1, seq: '0 . 0 1 2 . 1 0 | 1 . 0 -1 0 . . . | 0 . 0 1 3 . 2 1 | 2 1 0 -1 -2 -3 -4 -6 | 4 . 4 5 6 . 5 4 | 5 . 4 3 4 . . . | 4 3 2 1 2 1 0 -1 | 0 . . . 0 . . .' },
+      { inst: 'drone', vol: 0.08, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.42, seq: 'k . s k k . s . | k . s k k s s s' }
+    ] },
+    l5: { bpm: 112, root: 5, sc: 'lyd', parts: [
+      { inst: 'flute', vol: 0.15, seq: '0 - 2 - 4 - 7 - | 6 - 4 - 5 - 4 - | 2 - 4 - 7 - 9 - | 8 - - - 7 - - - | 9 - 8 - 7 - 6 - | 7 - 6 - 4 - 2 - | 3 - 4 - 1 - 2 - | 0 - - - - - - -' },
+      { inst: 'pluck', vol: 0.32, oct: -1, seq: '0 4 7 9 0 4 7 9 | 1 5 8 10 1 5 8 10 | 2 6 9 11 2 6 9 11 | 1 5 8 10 1 5 8 10' },
+      { inst: 'bell', vol: 0.05, oct: 2, seq: '0 . . . . . . . | . . . . 4 . . . | 2 . . . . . . . | . . . . 7 . . .' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.36, seq: 'k . h . s . h . | k k h . s . h s' }
+    ] },
+    boss: { bpm: 144, root: 3, sc: 'phd', parts: [
+      { inst: 'pluck', vol: 0.45, seq: '0 1 0 -1 0 1 2 1 | 0 1 0 -1 -2 -1 0 . | 4 5 4 3 4 5 6 5 | 4 3 2 1 0 . 0 .' },
+      { inst: 'pluck', vol: 0.36, oct: -1, seq: '0 . 0 0 1 . 0 . | 0 . 0 0 -1 . 0 .' },
+      { inst: 'flute', vol: 0.12, oct: 1, seq: '0 - - - 1 - - - | 0 - - - -1 - - - | 2 - - - 1 - - - | 0 - - - - - - -' },
+      { inst: 'drone', vol: 0.09, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.48, seq: 'k s k s k s s s | k s k k k s s s' }
+    ] },
+    chapter: { bpm: 72, root: 0, sc: 'aeo', parts: [
+      { inst: 'flute', vol: 0.15, seq: '4 - - - 3 - 2 - | 3 - - - 0 - - - | 2 - 3 - 4 - 5 - | 4 - - - - - - - | 6 - - - 5 - 4 - | 3 - 4 - 2 - - - | 1 - 2 - 3 - 1 - | 0 - - - - - - -' },
+      { inst: 'pluck', vol: 0.3, oct: -1, seq: '0 4 7 4 9 4 7 4 | -2 2 5 2 7 2 5 2 | -3 1 4 1 6 1 4 1 | -1 3 6 3 8 3 6 3' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - - - - -' }
+    ] },
+    victory: { bpm: 112, root: 5, sc: 'ion', parts: [
+      { inst: 'pluck', vol: 0.5, seq: '0 2 4 7 . 7 9 7 | 4 . 5 4 2 . 0 . | 3 4 5 7 . 9 8 7 | 8 . . . 7 . . . | 7 . 9 7 5 4 5 . | 4 . 2 . 4 5 7 . | 5 4 2 4 1 2 -1 . | 0 . . . 0 . . .' },
+      { inst: 'flute', vol: 0.13, oct: 1, seq: '0 - - - 2 - - - | 1 - - - 0 - - - | 3 - - - 4 - - - | 5 - - - 4 - - - | 4 - - - 3 - - - | 2 - - - 4 - - - | 3 - 2 - 1 - -1 - | 0 - - - - - - -' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.36, seq: 'k . h . s . h . | k . h h s . h .' }
+    ] }
+  };
+  // разбор партий
+  for (const name in TRACKS) {
+    const tr = TRACKS[name];
+    for (const p of tr.parts) p.ev = p.seq.split(/\s+/).filter((s) => s && s !== '|');
+  }
+  function degFreq(tr, d, oct) {
+    const sc = SC[tr.sc], n = sc.length, o = Math.floor(d / n), i = ((d % n) + n) % n;
+    return NOTE(tr.root + sc[i] + 12 * (o + (oct || 0)));
+  }
+  let cur = null, curName = null, step = 0, nextT = 0, timer = null, pending = null;
+  function schedule() {
+    if (!ac || !cur) return;
+    const sp = 60 / cur.bpm / 2;
+    while (nextT < ac.currentTime + 0.25) {
+      for (const p of cur.parts) {
+        const tok = p.ev[step % p.ev.length];
+        if (tok === '.' || tok === '-') continue;
+        if (p.inst === 'drum') { drum(tok, nextT, p.vol, musicGain); continue; }
+        const d = +tok, f = degFreq(cur, d, p.oct);
+        if (p.inst === 'pluck') pluck(f, nextT, p.vol, musicGain, 3000);
+        else if (p.inst === 'bell') bell(f, nextT, p.vol, musicGain);
+        else {
+          let len = 1; while (p.ev[(step + len) % p.ev.length] === '-' && len < 32) len++;
+          if (p.inst === 'flute') flute(f, nextT, len * sp, p.vol, musicGain);
+          else drone(f, nextT, len * sp, p.vol, musicGain);
+        }
+      }
+      step++; nextT += sp;
+    }
+  }
+  function playTrack(name) {
+    if (!TRACKS[name]) return;
+    if (!ac) { pending = name; return; }
+    if (curName === name && timer) return;
+    stopMusic();
+    cur = TRACKS[name]; curName = name; step = 0; nextT = ac.currentTime + 0.12;
+    musicGain.gain.cancelScheduledValues(ac.currentTime);
+    musicGain.gain.setValueAtTime(name === 'title' || name === 'chapter' || name === 'victory' ? 0.5 : 0.34, ac.currentTime);
+    timer = setInterval(schedule, 40); schedule();
+  }
+  function stopMusic() {
+    if (timer) clearInterval(timer);
+    timer = null; cur = null; curName = null; pending = null;
+  }
 
   const sfx = {
     step() { noise(0.05, 0.08, 'lowpass', 500, 200); },
@@ -75,44 +233,29 @@ window.AQ_Audio = (function () {
     hurt() { tone('square', 300, 110, 0.25, 0.12); },
     die() { tone('sawtooth', 330, 55, 1.1, 0.15); noise(0.6, 0.15, 'lowpass', 600, 80); },
     unsheathe() { noise(0.3, 0.12, 'highpass', 2500, 6000, 4); tone('sine', 3000, 3200, 0.3, 0.05); },
-    potion() { for (let i = 0; i < 5; i++) setTimeout(() => tone('sine', 400 + Math.random() * 500, 900, 0.08, 0.1), i * 90); },
+    potion() { const t = ac.currentTime; for (let i = 0; i < 5; i++) tone('sine', 400 + Math.random() * 500, 900, 0.08, 0.1, null, t + i * 0.09); },
     poison() { tone('sawtooth', 200, 60, 0.6, 0.12); },
-    gate() { for (let i = 0; i < 8; i++) setTimeout(() => noise(0.03, 0.12, 'bandpass', 1200, 900, 5), i * 55); },
+    gate() { const t = ac.currentTime; for (let i = 0; i < 8; i++) noise(0.03, 0.12, 'bandpass', 1200, 900, 5, null, t + i * 0.055); },
     plate() { noise(0.05, 0.2, 'lowpass', 900, 300); tone('square', 160, 120, 0.06, 0.08); },
     crumble() { noise(0.35, 0.22, 'lowpass', 1200, 150); },
     spikes() { tone('square', 1200, 600, 0.08, 0.1); noise(0.1, 0.2, 'highpass', 2000); },
     fire() { noise(0.5, 0.15, 'bandpass', 400, 900, 0.7); },
     blade() { noise(0.22, 0.07, 'bandpass', 2000, 600, 6); },
     door() { noise(1.2, 0.2, 'lowpass', 220, 90); },
-    bell() { [0, 7, 12, 19].forEach((n, i) => setTimeout(() => { tone('sine', NOTE(n + 12), 0, 3, 0.18); tone('sine', NOTE(n + 24) * 1.01, 0, 2, 0.06); }, i * 160)); },
-    select() { if (ac) pluck(NOTE(12), ac.currentTime, 0.5); },
-    jingle() { if (!ac) return; const t = ac.currentTime; [0, 3, 5, 7, 10, 12].forEach((n, i) => pluck(NOTE(n), t + i * 0.12, 0.6)); },
-    deathTune() { if (!ac) return; const t = ac.currentTime; [7, 5, 3, 2, 0, -5].forEach((n, i) => pluck(NOTE(n - 12) * 2, t + i * 0.22, 0.6)); },
-    correct() { if (!ac) return; const t = ac.currentTime; [7, 12, 16].forEach((n, i) => pluck(NOTE(n), t + i * 0.08, 0.6)); },
+    bell() { const t = ac.currentTime; [0, 7, 12, 19].forEach((n, i) => { bell(NOTE(n + 12), t + i * 0.16, 0.2, sfxGain); }); },
+    select() { pluck(NOTE(12), ac.currentTime, 0.5); },
+    hint() { const t = ac.currentTime; bell(NOTE(19), t, 0.08, sfxGain); bell(NOTE(24), t + 0.1, 0.06, sfxGain); },
+    jingle() { const t = ac.currentTime; [0, 3, 5, 7, 10, 12].forEach((n, i) => pluck(NOTE(n), t + i * 0.12, 0.6)); },
+    deathTune() { const t = ac.currentTime; [7, 5, 3, 2, 0, -5].forEach((n, i) => pluck(NOTE(n - 12) * 2, t + i * 0.22, 0.6)); },
+    correct() { const t = ac.currentTime; [7, 12, 16].forEach((n, i) => pluck(NOTE(n), t + i * 0.08, 0.6)); },
     wrong() { tone('triangle', 220, 160, 0.35, 0.15); tone('triangle', 233, 150, 0.35, 0.1); },
-    victory() { if (!ac) return; const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => pluck(NOTE(n), t + i * 0.15, 0.6)); }
+    victory() { const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => pluck(NOTE(n), t + i * 0.15, 0.6)); }
   };
 
-  // Небольшая мелодия в ладу, близком к казахским кюям: ритм «тақ-тұқ» с бурдоном.
-  const MEL = [0, 3, 5, 7, 5, 3, 5, 0, 0, 3, 5, 10, 7, 5, 3, 5,
-    7, 10, 12, 10, 7, 5, 7, 3, 5, 3, 0, -2, 0, 3, 0, null];
-  function musicTick() {
-    if (!ac || !musicOn) return;
-    const t = ac.currentTime + 0.05;
-    const n = MEL[musicStep % MEL.length];
-    if (n !== null) pluck(NOTE(n), t, 0.55, musicGain);
-    if (musicStep % 2 === 0) pluck(NOTE(-12), t, 0.35, musicGain); // бурдон на нижней струне
-    if (musicStep % 4 === 3) pluck(NOTE(-5), t + 0.09, 0.25, musicGain);
-    musicStep++;
-  }
-  function startMusic() {
-    if (!ac || musicOn) return; musicOn = true; musicStep = 0;
-    musicTimer = setInterval(musicTick, 210);
-  }
-  function stopMusic() { musicOn = false; if (musicTimer) clearInterval(musicTimer); musicTimer = null; }
-
   return {
-    init, setEnabled, startMusic, stopMusic,
+    init, setEnabled, playTrack, stopMusic,
+    startMusic() { playTrack('title'); },
+    get track() { return curName || pending; },
     play(name) { if (!ac || !enabled) return; try { sfx[name] && sfx[name](); } catch (e) { /* звук не критичен */ } }
   };
 })();
