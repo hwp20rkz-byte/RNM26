@@ -150,7 +150,31 @@ window.AQ_Audio = (function () {
       { inst: 'drone', vol: 0.08, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
       { inst: 'drum', vol: 0.42, seq: 'k . s k k . s . | k . s k k s s s' }
     ] },
-    l5: { bpm: 112, root: 5, sc: 'lyd', parts: [
+    // 5 — Пальмовый оазис: «шаг верблюда» (размер в три удара), домбра в мажорной пентатонике
+    l5: { bpm: 120, root: 2, sc: 'pmaj', parts: [
+      { inst: 'pluck', vol: 0.5, seq: '0 . 2 3 . 2 | 4 . 3 2 . 0 | 1 . 2 3 . 4 | 2 . . 0 . . | 0 . 2 3 . 2 | 4 . 5 6 . 5 | 4 . 3 2 . 1 | 0 . . . . . | 5 . 4 5 . 6 | 7 . 6 5 . 4 | 3 . 4 5 . 3 | 2 . . 1 . . | 5 . 4 5 . 6 | 7 . 8 7 . 5 | 4 . 3 2 . 1 | 0 . . . . .' },
+      { inst: 'pluck', vol: 0.3, oct: -1, seq: '0 . 4 . 4 . | 0 . 4 . 4 . | 1 . 4 . 4 . | 0 . 4 . 4 .' },
+      { inst: 'flute', vol: 0.12, oct: 1, seq: '. . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | . . . . . . | 5 - - 4 - - | 3 - - - - - | 2 - - 3 - - | 1 - - - - - | 5 - - 6 - - | 7 - - 5 - - | 4 - 3 - 2 - | 0 - - - - -' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - | 0 - - - - - 1 - - - - -' },
+      { inst: 'drum', vol: 0.34, seq: 'k . h s . h | k . h s h h' }
+    ] },
+    // 6 — Царский зверинец: игривый миксолидийский танец с колокольчиками
+    l6: { bpm: 126, root: 0, sc: 'mix', parts: [
+      { inst: 'pluck', vol: 0.46, seq: '4 . 4 5 6 . 4 . | 3 . 3 4 5 . 3 . | 2 3 4 2 1 2 3 1 | 0 . 2 . 4 . . . | 4 . 4 5 6 . 7 . | 8 . 7 6 5 . 4 . | 3 4 5 3 2 1 0 -1 | 0 . . . 0 . . .' },
+      { inst: 'bell', vol: 0.07, oct: 1, seq: '. . . . 7 . . . | . . . . 6 . . . | . . . . 4 . . . | . . 2 . . . 4 . | . . . . 9 . . . | . . 8 . . . 7 . | . . . . 4 . . . | . 2 . . 0 . . .' },
+      { inst: 'pluck', vol: 0.28, oct: -1, seq: '0 . 4 . 2 . 4 . | -1 . 3 . 1 . 3 . | -2 . 2 . 0 . 2 . | -3 . 1 . 4 . 1 .' },
+      { inst: 'drone', vol: 0.05, oct: -2, seq: '0 - - - - - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.34, seq: 'k . h k s . h . | k . h . s h s h' }
+    ] },
+    // 7 — Зимний сад: медленный лидийский вальс колокольчиков и сыбызгы
+    l7: { bpm: 90, root: 7, sc: 'lyd', parts: [
+      { inst: 'bell', vol: 0.11, oct: 1, seq: '0 . 4 . 7 . | 6 . 4 . 2 . | 3 . 5 . 7 . | 6 . . . . . | 7 . 6 . 4 . | 5 . 3 . 1 . | 2 . 4 . 3 . | 0 . . . . .' },
+      { inst: 'flute', vol: 0.13, seq: '. . . . . . | . . . . . . | . . . . . . | . . . . . . | 4 - - - 5 - | 6 - - - 4 - | 3 - - 2 - - | 4 - - - - - | 7 - - - 6 - | 5 - - - 3 - | 2 - 3 - 1 - | 0 - - - - -' },
+      { inst: 'pluck', vol: 0.24, oct: -1, seq: '0 . 4 . 7 . | 1 . 5 . 8 . | 2 . 6 . 9 . | 1 . 5 . 8 .' },
+      { inst: 'drone', vol: 0.06, oct: -2, seq: '0 - - - - - - - - - - - | 1 - - - - - - - - - - -' },
+      { inst: 'drum', vol: 0.14, seq: 'h . . h . . | h . . h h .' }
+    ] },
+    l8: { bpm: 112, root: 5, sc: 'lyd', parts: [
       { inst: 'flute', vol: 0.15, seq: '0 - 2 - 4 - 7 - | 6 - 4 - 5 - 4 - | 2 - 4 - 7 - 9 - | 8 - - - 7 - - - | 9 - 8 - 7 - 6 - | 7 - 6 - 4 - 2 - | 3 - 4 - 1 - 2 - | 0 - - - - - - -' },
       { inst: 'pluck', vol: 0.32, oct: -1, seq: '0 4 7 9 0 4 7 9 | 1 5 8 10 1 5 8 10 | 2 6 9 11 2 6 9 11 | 1 5 8 10 1 5 8 10' },
       { inst: 'bell', vol: 0.05, oct: 2, seq: '0 . . . . . . . | . . . . 4 . . . | 2 . . . . . . . | . . . . 7 . . .' },
@@ -274,7 +298,17 @@ window.AQ_Audio = (function () {
     deathTune() { const t = ac.currentTime; [7, 5, 3, 2, 0, -5].forEach((n, i) => pluck(NOTE(n - 12) * 2, t + i * 0.22, 0.6)); },
     correct() { const t = ac.currentTime; [7, 12, 16].forEach((n, i) => pluck(NOTE(n), t + i * 0.08, 0.6)); },
     wrong() { tone('triangle', 220, 160, 0.35, 0.15); tone('triangle', 233, 150, 0.35, 0.1); },
-    victory() { const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => pluck(NOTE(n), t + i * 0.15, 0.6)); }
+    victory() { const t = ac.currentTime; [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => pluck(NOTE(n), t + i * 0.15, 0.6)); },
+    coin() { const t = ac.currentTime; tone('square', NOTE(31), 0, 0.07, 0.05, null, t); tone('square', NOTE(36), 0, 0.16, 0.05, null, t + 0.06); },
+    chomp() { noise(0.08, 0.35, 'lowpass', 700, 200); tone('square', 140, 70, 0.1, 0.12); },
+    splash() { noise(0.4, 0.18, 'bandpass', 1500, 400, 1.2); },
+    free() { const t = ac.currentTime; [0, 4, 7, 11, 14, 19].forEach((n, i) => bell(NOTE(n + 12), t + i * 0.08, 0.12, sfxGain)); },
+    ignite() { noise(0.45, 0.22, 'bandpass', 300, 1400, 0.8); tone('sine', 220, 440, 0.3, 0.06); },
+    trumpet() { const t = ac.currentTime; tone('sawtooth', 300, 520, 0.5, 0.06, null, t); tone('sawtooth', 450, 760, 0.45, 0.04, null, t + 0.05); },
+    monkey() { const t = ac.currentTime; for (let i = 0; i < 3; i++) tone('square', 900 + i * 120, 1500, 0.07, 0.05, null, t + i * 0.09); },
+    task() { const t = ac.currentTime; [0, 4, 7, 12, 16].forEach((n, i) => pluck(NOTE(n + 5), t + i * 0.1, 0.6)); bell(NOTE(29), t + 0.5, 0.15, sfxGain); },
+    buy() { const t = ac.currentTime; [12, 16, 19, 24].forEach((n, i) => tone('square', NOTE(n), 0, 0.09, 0.05, null, t + i * 0.06)); },
+    projector() { noise(0.6, 0.05, 'bandpass', 2400, 0, 6); }
   };
 
   return {

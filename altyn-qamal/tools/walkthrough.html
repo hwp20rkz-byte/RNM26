@@ -13,16 +13,27 @@
 // Видео-прохождение: карта уровня, маршрут, найденный поиском пути, и подписи к каждому действию.
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 1280, H = 720;
 const LEVELS = window.AQ_LEVELS;
-const NAMES = ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Небесная башня'];
-const TOPICS = ['Приветствия', 'Числа 1–8', 'Природа и цвета', 'Действия и дом', 'Люди и небо'];
+const NAMES = ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Пальмовый оазис', 'Царский зверинец', 'Зимний царский сад', 'Небесная башня'];
+const TOPICS = ['Приветствия', 'Числа 1–8', 'Природа и цвета', 'Действия и дом', 'Животные', 'Еда и угощения', 'Зима и погода', 'Люди и небо'];
+const TASKS = {
+  words: 'Задание: собери все 8 свитков со словами.',
+  guards: 'Задание: победи всех стражников уровня.',
+  coins: 'Задание: собери все золотые монеты.',
+  lanterns: 'Задание: зажги все фонари — просто подойди к каждому.',
+  fruit: 'Задание: накорми обезьян — сначала подбери гранаты, потом подойди к обезьяне на пальме.',
+  cages: 'Задание: найди ключи и открой клетки — выпусти сказочных зверей.'
+};
 const TH = [
   { bg: '#1d2b53', wall: '#2f4c86', wallL: '#4a6db0', top: '#8fb3e6', o1: '#2ec4b6', o2: '#ffcf40' },
   { bg: '#3a1d52', wall: '#62357f', wallL: '#8a55b0', top: '#f0cd86', o1: '#ff5d8f', o2: '#ffd23f' },
   { bg: '#123d3a', wall: '#1f6b5c', wallL: '#2f8f7a', top: '#b5ecae', o1: '#f9f871', o2: '#ff9f1c' },
   { bg: '#4a1414', wall: '#7a2a18', wallL: '#a33c1f', top: '#ffbd5a', o1: '#ffd166', o2: '#ff4d6d' },
-  { bg: '#1e3a6e', wall: '#3c64b0', wallL: '#5b85d6', top: '#f4f7ff', o1: '#7de2fc', o2: '#ffd700' }
+  { bg: '#1e3a6e', wall: '#3c64b0', wallL: '#5b85d6', top: '#f4f7ff', o1: '#7de2fc', o2: '#ffd700' },
+  { bg: '#3d5a6e', wall: '#b07a3c', wallL: '#d49a55', top: '#f2d49b', o1: '#2ec4b6', o2: '#ffcf40' },
+  { bg: '#2c3b1e', wall: '#6b5a2f', wallL: '#8c7a45', top: '#c8e6a0', o1: '#ff8fab', o2: '#ffd23f' },
+  { bg: '#1b2d4a', wall: '#5a7aa6', wallL: '#86a6cf', top: '#eaf6ff', o1: '#9be7ff', o2: '#ffd700' }
 ];
-const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQv'.split(''));
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkil'.split(''));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── поиск пути с типами движений ──
@@ -99,6 +110,10 @@ function buildRoute(idx) {
   const start = P.find('@')[0];
   const goals = [];
   P.find('s').forEach((p) => goals.push(p));
+  // предметы задания: ближайший следующим
+  const near = (list, from) => { const out = [], rest = list.slice(); let cur = from; while (rest.length) { let bi = 0, bd = 1e9; rest.forEach((q, i) => { const d = Math.abs(q[1] - cur[1]) + Math.abs(q[0] - cur[0]) * 3; if (d < bd) { bd = d; bi = i; } }); cur = rest.splice(bi, 1)[0]; out.push(cur); } return out; };
+  const taskSeq = { fruit: ['F', 'M'], cages: ['k', 'C'], lanterns: ['l'], coins: ['o'] }[def.task] || [];
+  taskSeq.forEach((ch) => near(P.find(ch), goals.length ? goals[goals.length - 1] : start).forEach((p) => goals.push(p)));
   P.find('K').forEach((p) => goals.push(p));
   P.find('P').forEach((p) => goals.push(p));
   P.find('E').forEach((p) => goals.push(p));
@@ -109,6 +124,7 @@ function buildRoute(idx) {
   const say = (i, text, icon) => { if (!steps.length || steps[steps.length - 1].text !== text) steps.push({ i, text, icon }); };
   const seen = new Set();
   say(0, 'Старт. Жёлтые свитки — новые слова: собирай их по пути, они нужны у рунных ворот.', 'w');
+  if (TASKS[def.task]) say(0, TASKS[def.task] + ' Награда — монеты и новые фразы.', 'task');
   path.forEach((p, i) => {
     const ch = def.rows[p.r][p.c];
     const once = (k, text, icon) => { if (seen.has(k)) return; seen.add(k); say(i, text, icon); };
@@ -129,7 +145,15 @@ function buildRoute(idx) {
     if (ch === 'h' || ch === 'H') once('h' + p.r + p.c, 'Зелье с надписью HEAL или LIFE: встань над ним и нажми ▼.', 'h');
     if (ch === 'P') once('P', 'Плита выхода! Наступи — дверь открыта. Теперь назад к двери.', 'P');
     if (p.plate) say(i, 'Плита поднимает ворота всего на 9 секунд — сразу беги к ним!', 'p');
-    if (ch === 'E') say(i, idx === 4 ? 'Небесный колокол: подойди и нажми ▲. Город снова говорит!' : 'Дверь выхода: встань у неё и нажми ▲. Потом — короткий экзамен.', 'E');
+    if (ch === 'c') once('c' + p.r, 'Мостик через канал с крокодилом. Жди, пока он нырнёт под воду, и пробегай. Открытая пасть — укус.', 'c');
+    if (ch === 'i') once('i', 'Лёд! На нём герой разгоняется и скользит — тормози заранее.', 'i');
+    if (ch === 'F') once('F', 'Гранат: проходя, герой подбирает его сам.', 'F');
+    if (ch === 'M') say(i, 'Обезьяна на пальме: подойди с гранатом — она возьмёт угощение.', 'M');
+    if (ch === 'k') once('k', 'Золотой ключ — подбирается на ходу.', 'k');
+    if (ch === 'C') say(i, 'Клетка: подойди с ключом — зверь выйдет на свободу.', 'C');
+    if (ch === 'l') once('l', 'Фонарь: подойди — он загорится.', 'l');
+    if (ch === 'o') once('o', 'Монеты: +5 за каждую. На них в «Гардеробе» покупаются скины, следы меча и питомцы.', 'o');
+    if (ch === 'E') say(i, idx === LEVELS.length - 1 ? 'Небесный колокол: подойди и нажми ▲. Город снова говорит!' : 'Дверь выхода: встань у неё и нажми ▲. Потом — короткий экзамен.', 'E');
   });
   return { def, L, path, steps };
 }
@@ -172,6 +196,21 @@ function icon(ch, x, yF, s, th, t, r, c, R) {
   else if (ch === 'v') { const on = ((t + c * 0.61) % 3.4) > 2.3; ctx.fillStyle = on ? th.o1 : 'rgba(255,255,255,0.25)'; ctx.fillRect(-1.5 * u, -36 * u, 3 * u, 36 * u); }
   else if (ch === 'f') { ctx.fillStyle = '#ff8c1a'; ctx.globalAlpha = 0.5 + 0.5 * Math.max(0, Math.sin(t * 2 + c)); ctx.beginPath(); ctx.moveTo(-4 * u, 0); ctx.quadraticCurveTo(0, -22 * u, 4 * u, 0); ctx.fill(); ctx.globalAlpha = 1; }
   else if (ch === 'g' || ch === 'K') { const k = ch === 'K'; ctx.fillStyle = k ? '#9d4edd' : '#d62839'; ctx.fillRect(-3.5 * u, -26 * u, 7 * u, 18 * u); ctx.beginPath(); ctx.arc(0, -29 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(-3 * u, -8 * u, 2 * u, 8 * u); ctx.fillRect(1 * u, -8 * u, 2 * u, 8 * u); }
+  else if (ch === 'o') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, -6 * u, 2.6 * u * Math.abs(Math.cos(t * 3 + c)) + 0.6 * u, 2.6 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+  else if (ch === 'F') { ctx.fillStyle = '#d62839'; ctx.beginPath(); ctx.arc(0, -4 * u, 3 * u, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#5a9e3a'; ctx.fillRect(-0.6 * u, -8.5 * u, 1.2 * u, 2 * u); }
+  else if (ch === 'k') { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-3 * u, -5 * u, 2 * u, 0, Math.PI * 2); ctx.moveTo(-1 * u, -5 * u); ctx.lineTo(5 * u, -5 * u); ctx.lineTo(5 * u, -3 * u); ctx.stroke(); }
+  else if (ch === 'l') { ctx.fillStyle = '#5b4632'; ctx.fillRect(-0.8 * u, -18 * u, 1.6 * u, 18 * u); ctx.fillStyle = '#ffcf40'; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 6 + c); ctx.fillRect(-2.5 * u, -24 * u, 5 * u, 6 * u); ctx.globalAlpha = 1; }
+  else if (ch === 'Y' && R.def.theme === 7) { ctx.fillStyle = '#5b4632'; ctx.fillRect(-1 * u, -6 * u, 2 * u, 6 * u); ctx.fillStyle = '#2f6b4f'; for (let k = 0; k < 3; k++) { const y = -6 * u - k * 8 * u, hw = (9 - k * 2.5) * u; ctx.beginPath(); ctx.moveTo(-hw, y); ctx.lineTo(0, y - 12 * u); ctx.lineTo(hw, y); ctx.fill(); } ctx.fillStyle = '#eaf6ff'; ctx.beginPath(); ctx.moveTo(-3 * u, -26 * u); ctx.lineTo(0, -30 * u); ctx.lineTo(3 * u, -26 * u); ctx.fill(); }
+  else if (ch === 'M' || ch === 'Y' || ch === 'e') {
+    ctx.fillStyle = '#7a5230'; ctx.fillRect(-1 * u, -30 * u, 2 * u, 30 * u);
+    ctx.fillStyle = R.def.theme === 7 ? '#2f6b4f' : '#3f9e4a';
+    for (let k = 0; k < 5; k++) { ctx.save(); ctx.translate(0, -30 * u); ctx.rotate(-1.2 + k * 0.6); ctx.beginPath(); ctx.ellipse(6 * u, 0, 7 * u, 1.8 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    if (ch === 'M') { ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.arc(3 * u, -22 * u, 3 * u, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#e9c49a'; ctx.beginPath(); ctx.arc(3.6 * u, -22 * u, 1.8 * u, 0, Math.PI * 2); ctx.fill(); }
+    if (ch === 'e') { ctx.fillStyle = '#9aa0ad'; ctx.beginPath(); ctx.ellipse(-3 * u, -9 * u, 9 * u, 6 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(4 * u, -12 * u, 2 * u, 12 * u); ctx.fillRect(-10 * u, -5 * u, 3 * u, 5 * u); ctx.fillRect(1 * u, -5 * u, 3 * u, 5 * u); }
+  }
+  else if (ch === 'C') { ctx.strokeStyle = '#c9a25a'; ctx.lineWidth = 2; ctx.strokeRect(-8 * u, -20 * u, 16 * u, 20 * u); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 4 * u, -20 * u); ctx.lineTo(i * 4 * u, 0); ctx.stroke(); } ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.arc(0, -8 * u, 3 * u, 0, Math.PI * 2); ctx.fill(); }
+  else if (ch === 'c') { ctx.fillStyle = '#2a6f97'; ctx.fillRect(-10 * u, 0, 20 * u, 5 * u); const up = ((t + c * 0.37) % 4.2) > 2.6; if (up) { ctx.fillStyle = '#3d7a3a'; ctx.beginPath(); ctx.ellipse(0, -1 * u, 8 * u, 2.5 * u, 0, 0, Math.PI * 2); ctx.fill(); } }
+  else if (ch === 'i') { ctx.fillStyle = 'rgba(200,240,255,0.8)'; ctx.fillRect(-10 * u, -1.5 * u, 20 * u, 2 * u); }
   else if (ch === '@') { /* старт: рисуется героем */ }
   ctx.restore();
 }
@@ -200,8 +239,8 @@ function wrap(s, maxW, size) {
 }
 
 // ── сценарий видео ──
-const SPEED = 12;          // клеток в секунду
-const PAUSE = 1.35;       // пауза на подписи
+const SPEED = 16;          // клеток в секунду
+const PAUSE = 1.2;        // пауза на подписи
 const routes = LEVELS.map((_, i) => buildRoute(i));
 const timeline = [];      // { kind, dur, ... }
 timeline.push({ kind: 'intro', dur: 4.5 });
@@ -216,6 +255,7 @@ routes.forEach((R, idx) => {
 timeline.push({ kind: 'outro', dur: 5 });
 let total = 0; timeline.forEach((s) => { s.t0 = total; total += s.dur; });
 window.WALK_TOTAL = total;
+window.WALK_ROUTES = routes;
 
 function geometry(R) {
   const w = R.L.w, h = R.L.h, s = Math.min(1200 / (w * 40), 470 / (h * 80));
@@ -232,7 +272,7 @@ function frame(T) {
   bgStars(T * 0.5);
   if (seg.kind === 'intro') {
     txt('АЛТЫН ҚАМАЛ', W / 2, 250, 84, '#ffd23f', true);
-    txt('Как пройти все 5 уровней', W / 2, 340, 40, '#7de2fc', true);
+    txt(`Как пройти все ${LEVELS.length} уровней`, W / 2, 340, 40, '#7de2fc', true);
     txt('Маршрут найден программой по карте уровня. Пунктир — границы экранов.', W / 2, 420, 24, '#f4ead2');
     txt('Кнопки: ◀ ▶ бег · ▲ вверх/дверь · ▼ присесть/зелье · ПРЫЖОК · МЕЧ · ШАГ', W / 2, 470, 24, '#f4ead2');
     return;

@@ -27,7 +27,7 @@ window.AQ_I18N = {
     bossHealed: 'Қарахан восстановил силы',
     words: 'Слова',
     noVoice: 'Голос для этого языка не установлен на устройстве',
-    learnedWords: (n) => `Выучено слов: ${n} из 40`,
+    learnedWords: (n) => `Выучено слов: ${n} из 64`,
     starsTotal: (n) => `Звёзды: ${n} из 15`,
     locked: '? ? ?',
     tapToHear: 'Нажмите на слово, чтобы послушать',
@@ -121,7 +121,7 @@ window.AQ_I18N = {
     bossHealed: 'Qarakhan regains his strength',
     words: 'Words',
     noVoice: 'No voice for this language is installed on the device',
-    learnedWords: (n) => `Words learned: ${n} of 40`,
+    learnedWords: (n) => `Words learned: ${n} of 64`,
     starsTotal: (n) => `Stars: ${n} of 15`,
     locked: '? ? ?',
     tapToHear: 'Tap a word to hear it',
@@ -215,7 +215,7 @@ window.AQ_I18N = {
     bossHealed: 'Қарахан күшін қалпына келтірді',
     words: 'Сөздер',
     noVoice: 'Құрылғыда бұл тілдің дауысы орнатылмаған',
-    learnedWords: (n) => `Үйренілген сөз: 40 ішінен ${n}`,
+    learnedWords: (n) => `Үйренілген сөз: 64 ішінен ${n}`,
     starsTotal: (n) => `Жұлдыз: 15 ішінен ${n}`,
     locked: '? ? ?',
     tapToHear: 'Тыңдау үшін сөзді басыңыз',
@@ -370,4 +370,129 @@ window.AQ_I18N = {
   ];
   T.kk.chapterNext = 'Алға';
   T.kk.music = { some: 'Әуен: кейде', always: 'Әуен: үнемі', off: 'Әуен: өшірулі' };
+})(window.AQ_I18N);
+
+// ── Версия 4: новые уровни, задания, гардероб, фразы, киноэффекты ──
+(function (T) {
+  const keepTower = (lang, title) => { const old = T[lang].chapters[4]; return { title, lines: old.lines }; };
+  // ru
+  Object.assign(T.ru, {
+    levelNames: ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Пальмовый оазис', 'Царский зверинец', 'Зимний царский сад', 'Небесная башня'],
+    starsTotal: (n) => `Звёзды: ${n} из 24`,
+    taskLabel: 'Задание',
+    tasks: { words: 'Собери все 8 свитков', guards: 'Победи всех стражников', coins: 'Собери все монеты', lanterns: 'Разожги все горны', lanternsIce: 'Зажги все ледяные фонари', fruit: 'Накорми обезьян гранатами', cages: 'Освободи сказочных зверей' },
+    taskDone: 'Задание выполнено!',
+    reward: (n) => `+${n} монет`,
+    coins: 'Монеты',
+    freed: (n) => `${n} на свободе!`,
+    creatures: { tulpar: 'Тулпар', barys: 'Барс', samruk: 'Самрук', deer: 'Золотой олень' },
+    buildTitle: 'Собери фразу',
+    buildAsk: 'Нажимай слова по порядку',
+    phrasesNew: 'Новые фразы — в словаре, вкладка «Фразы»',
+    tabWords: 'Слова', tabPhrases: 'Фразы', lockedPhrase: 'Откроется за задание уровня',
+    wardrobe: 'Гардероб',
+    wardTabs: ['Наряды', 'След меча', 'Спутник'],
+    buy: 'Купить', equip: 'Надеть', equipped: 'Надето', notEnough: 'Не хватает монет',
+    skinNames: { erlan: 'Ерлан', batyr: 'Батыр', nomad: 'Кочевник', winter: 'Зимний', sultan: 'Султан', shadow: 'Тень' },
+    trailNames: { none: 'Обычный', fire: 'Огненный', ice: 'Ледяной', rainbow: 'Радуга' },
+    petNames: { none: 'Нет', eagle: 'Беркут', monkey: 'Обезьянка' },
+    fx: { film: 'Кино: старая плёнка', crt: 'Кино: ретро-ТВ', off: 'Кино: выкл' }
+  });
+  Object.assign(T.ru.hints, {
+    croc: 'Под мостком крокодил! Пока он щёлкает пастью — стой, когда нырнул — проходи.',
+    ice: 'Лёд скользкий! С разбега не остановиться — иди осторожным шагом.',
+    fruit: 'Гранат! Отнеси его голодной обезьяне.',
+    monkeyFed: 'Обезьяна сыта — и бросила тебе монету!',
+    key: 'Ключ! Подойди к клетке и освободи зверя.',
+    needKey: 'Клетка заперта. Сначала найди ключ.',
+    needFruit: 'Обезьяна голодная. Найди гранат.',
+    lantern: 'Огонь горит! Зажги и остальные.',
+    task: (t) => `Задание уровня: ${t}. Награда — монеты для гардероба и новые фразы.`
+  });
+  T.ru.chapters = T.ru.chapters.slice(0, 4).concat([
+    { title: 'Глава 5. Пальмовый оазис', lines: ['За огненными чертогами — оазис караванщиков.', 'Слоны, верблюды и обезьяны забыли свои имена.', 'Голодные обезьяны ждут угощения,', 'а в каналах дремлют крокодилы. Будь осторожен!'] },
+    { title: 'Глава 6. Царский зверинец', lines: ['Қарахан запер в золотые клетки сказочных зверей:', 'крылатого Тулпара, Барса, птицу Самрук и Золотого оленя.', 'Найди ключи и освободи их —', 'а заодно узнай, чем здесь угощают гостей.'] },
+    { title: 'Глава 7. Зимний царский сад', lines: ['Колдун заморозил царский сад.', 'Ели под снегом, на дорожках — скользкий лёд.', 'Зажги ледяные фонари —', 'и путь к Небесной башне откроется.'] },
+    keepTower('ru', 'Глава 8. Небесная башня')
+  ]);
+  // en
+  Object.assign(T.en, {
+    levelNames: ['The Dungeon', 'Palace Halls', 'Moon Garden', 'Halls of Fire', 'Palm Oasis', 'Royal Menagerie', 'Royal Winter Garden', 'The Sky Tower'],
+    starsTotal: (n) => `Stars: ${n} of 24`,
+    taskLabel: 'Task',
+    tasks: { words: 'Collect all 8 scrolls', guards: 'Defeat all the guards', coins: 'Collect all the coins', lanterns: 'Light all the forges', lanternsIce: 'Light all the ice lanterns', fruit: 'Feed the monkeys pomegranates', cages: 'Free the fabulous beasts' },
+    taskDone: 'Task complete!',
+    reward: (n) => `+${n} coins`,
+    coins: 'Coins',
+    freed: (n) => `${n} is free!`,
+    creatures: { tulpar: 'Tulpar', barys: 'Snow leopard', samruk: 'Samruk', deer: 'Golden deer' },
+    buildTitle: 'Build the phrase',
+    buildAsk: 'Tap the words in order',
+    phrasesNew: 'New phrases are in the dictionary, “Phrases” tab',
+    tabWords: 'Words', tabPhrases: 'Phrases', lockedPhrase: 'Complete the level task to unlock',
+    wardrobe: 'Wardrobe',
+    wardTabs: ['Outfits', 'Sword trail', 'Companion'],
+    buy: 'Buy', equip: 'Wear', equipped: 'Equipped', notEnough: 'Not enough coins',
+    skinNames: { erlan: 'Erlan', batyr: 'Batyr', nomad: 'Nomad', winter: 'Winter', sultan: 'Sultan', shadow: 'Shadow' },
+    trailNames: { none: 'Plain', fire: 'Fire', ice: 'Ice', rainbow: 'Rainbow' },
+    petNames: { none: 'None', eagle: 'Golden eagle', monkey: 'Little monkey' },
+    fx: { film: 'Film: old reel', crt: 'Film: retro TV', off: 'Film: off' }
+  });
+  Object.assign(T.en.hints, {
+    croc: 'A crocodile under the bridge! Wait while it snaps, cross when it dives.',
+    ice: 'Ice is slippery! You can\'t stop from a run — use the careful step.',
+    fruit: 'A pomegranate! Bring it to a hungry monkey.',
+    monkeyFed: 'The monkey is full — and tossed you a coin!',
+    key: 'A key! Go to a cage and set the beast free.',
+    needKey: 'The cage is locked. Find a key first.',
+    needFruit: 'The monkey is hungry. Find a pomegranate.',
+    lantern: 'The fire is lit! Light the others too.',
+    task: (t) => `Level task: ${t}. Reward: coins for the wardrobe and new phrases.`
+  });
+  T.en.chapters = T.en.chapters.slice(0, 4).concat([
+    { title: 'Chapter 5. The Palm Oasis', lines: ['Beyond the Fire Halls lies the caravan oasis.', 'Elephants, camels and monkeys have forgotten their names.', 'Hungry monkeys wait for a treat,', 'and crocodiles doze in the canals. Watch your step!'] },
+    { title: 'Chapter 6. The Royal Menagerie', lines: ['Qarakhan locked fabulous beasts in golden cages:', 'winged Tulpar, the snow leopard, Samruk the sun bird and the golden deer.', 'Find the keys and set them free —', 'and learn how guests are treated here.'] },
+    { title: 'Chapter 7. The Royal Winter Garden', lines: ['The sorcerer has frozen the khan\'s garden.', 'Fir trees under snow, slippery ice on every path.', 'Light the ice lanterns', 'and the way to the Sky Tower will open.'] },
+    keepTower('en', 'Chapter 8. The Sky Tower')
+  ]);
+  // kk
+  Object.assign(T.kk, {
+    levelNames: ['Зындан', 'Сарай залдары', 'Ай бағы', 'Отты сарайлар', 'Пальма оазисі', 'Хан хайуанаттар бағы', 'Қысқы хан бағы', 'Аспан мұнарасы'],
+    starsTotal: (n) => `Жұлдыз: 24 ішінен ${n}`,
+    taskLabel: 'Тапсырма',
+    tasks: { words: 'Барлық 8 шиыршықты жина', guards: 'Барлық күзетшіні жең', coins: 'Барлық тиынды жина', lanterns: 'Барлық ошақты тұтат', lanternsIce: 'Барлық мұз шамын жақ', fruit: 'Маймылдарды анармен тамақтандыр', cages: 'Ертегі аңдарын босат' },
+    taskDone: 'Тапсырма орындалды!',
+    reward: (n) => `+${n} тиын`,
+    coins: 'Тиын',
+    freed: (n) => `${n} бостандықта!`,
+    creatures: { tulpar: 'Тұлпар', barys: 'Барыс', samruk: 'Самұрық', deer: 'Алтын бұғы' },
+    buildTitle: 'Сөйлемді құра',
+    buildAsk: 'Сөздерді ретімен бас',
+    phrasesNew: 'Жаңа сөйлемдер — сөздікте, «Сөйлемдер» қойындысында',
+    tabWords: 'Сөздер', tabPhrases: 'Сөйлемдер', lockedPhrase: 'Деңгей тапсырмасын орында',
+    wardrobe: 'Киім-кешек',
+    wardTabs: ['Киімдер', 'Семсер ізі', 'Серік'],
+    buy: 'Сатып алу', equip: 'Кию', equipped: 'Киілген', notEnough: 'Тиын жетпейді',
+    skinNames: { erlan: 'Ерлан', batyr: 'Батыр', nomad: 'Көшпенді', winter: 'Қысқы', sultan: 'Сұлтан', shadow: 'Көлеңке' },
+    trailNames: { none: 'Қарапайым', fire: 'Отты', ice: 'Мұзды', rainbow: 'Кемпірқосақ' },
+    petNames: { none: 'Жоқ', eagle: 'Бүркіт', monkey: 'Маймылжан' },
+    fx: { film: 'Кино: ескі таспа', crt: 'Кино: ретро-ТД', off: 'Кино: өшірулі' }
+  });
+  Object.assign(T.kk.hints, {
+    croc: 'Көпірдің астында қолтырауын! Ол аузын ашып-жапқанда тоқта, суға сүңгігенде — өт.',
+    ice: 'Мұз тайғақ! Жүгіріп келе жатып тоқтай алмайсың — абайлап жүр.',
+    fruit: 'Анар! Оны аш маймылға апар.',
+    monkeyFed: 'Маймыл тойды — саған тиын лақтырды!',
+    key: 'Кілт! Торға жақында да, аңды босат.',
+    needKey: 'Тор құлыптаулы. Алдымен кілт тап.',
+    needFruit: 'Маймыл аш. Анар тауып әкел.',
+    lantern: 'От жанды! Қалғандарын да тұтат.',
+    task: (t) => `Деңгей тапсырмасы: ${t}. Сыйлық — киімге арналған тиын және жаңа сөйлемдер.`
+  });
+  T.kk.chapters = T.kk.chapters.slice(0, 4).concat([
+    { title: '5-тарау. Пальма оазисі', lines: ['Отты сарайлардың ар жағында — керуен оазисі.', 'Пілдер, түйелер мен маймылдар аттарын ұмытты.', 'Аш маймылдар дәм күтіп отыр,', 'ал арықтарда қолтырауындар мүлгіп жатыр. Абай бол!'] },
+    { title: '6-тарау. Хан хайуанаттар бағы', lines: ['Қарахан ертегі аңдарын алтын торға қамады:', 'қанатты Тұлпарды, Барысты, Самұрық құсты және Алтын бұғыны.', 'Кілттерді тауып, оларды босат —', 'әрі мұнда қонақты немен сыйлайтынын біл.'] },
+    { title: '7-тарау. Қысқы хан бағы', lines: ['Сиқыршы хан бағын мұздатып тастады.', 'Шыршалар қар астында, жолдарда — тайғақ мұз.', 'Мұз шамдарын жақ —', 'сонда Аспан мұнарасына жол ашылады.'] },
+    keepTower('kk', '8-тарау. Көк мұнара')
+  ]);
 })(window.AQ_I18N);

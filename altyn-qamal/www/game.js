@@ -2,11 +2,11 @@
 /*  АЛТЫН ҚАМАЛ / ЗОЛОТАЯ КРЕПОСТЬ — оригинальный кинематографичный платформер.
     Вся графика рисуется кодом (canvas 2D), звук синтезируется (audio.js). */
 (function () {
-  const I18N = window.AQ_I18N, LEVELS = window.AQ_LEVELS, SND = window.AQ_Audio, LRN = window.AQ_Learn, WD = LRN.W;
+  const I18N = window.AQ_I18N, LEVELS = window.AQ_LEVELS, SND = window.AQ_Audio, LRN = window.AQ_Learn, WD = LRN.W, PR = window.AQ_Props;
   const RW = 480, RH = 240, H = 270, TW = 40, TH = 80, STEP = 1 / 60;
   const TIME_TOTAL = 45 * 60;
   const GRAV = 1000;
-  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQv'.split(''));
+  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkil'.split(''));
   const D2R = Math.PI / 180;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -30,6 +30,13 @@
   SND.setEnabled(soundOn);
   let musicMode = store.get('music', 'some');
   SND.setMusicMode(musicMode);
+  // киноэффекты: film — старая плёнка в главах и ирисовые шторки, crt — ещё и «ретро-ТВ» в игре, off — без эффектов
+  let fxMode = store.get('fx', 'film');
+  // кошелёк и гардероб
+  let wallet = store.get('coins', 0);
+  const owned = new Set(store.get('owned', ['erlan', 'none', 'nopet']));
+  const equip = Object.assign({ skin: 'erlan', trail: 'none', pet: 'nopet' }, store.get('equip', {}));
+  function addCoins(n) { wallet = Math.max(0, wallet + n); store.set('coins', wallet); }
   // изучаемый язык (en / kk / pl) и необязательный таймер
   let target = store.get('target', lang === 'en' ? 'kk' : 'en');
   let timed = store.get('timed', false);
@@ -61,7 +68,13 @@
     { bg: '#3a1d52', b1: '#4a2668', b2: '#41205c', mortar: '#22102f', top: '#f0cd86', front: '#9c6b2f', block: '#62357f', blockL: '#8a55b0', o1: '#ff5d8f', o2: '#ffd23f', sky: ['#140832', '#7a2e8e'], light: '#ffc861', guard: '#d62839' },
     { bg: '#123d3a', b1: '#18504b', b2: '#154541', mortar: '#0a2422', top: '#b5ecae', front: '#3f8a5a', block: '#1f6b5c', blockL: '#2f8f7a', o1: '#f9f871', o2: '#ff9f1c', sky: ['#06142e', '#1d4e89'], light: '#fff3a3', guard: '#3a86ff' },
     { bg: '#4a1414', b1: '#5e1d16', b2: '#521813', mortar: '#260808', top: '#ffbd5a', front: '#a0461b', block: '#7a2a18', blockL: '#a33c1f', o1: '#ffd166', o2: '#ff4d6d', sky: ['#2b0505', '#c2451a'], light: '#ff9a3c', guard: '#f77f00' },
-    { bg: '#1e3a6e', b1: '#27498a', b2: '#22427d', mortar: '#11213f', top: '#f4f7ff', front: '#8aa6d6', block: '#3c64b0', blockL: '#5b85d6', o1: '#7de2fc', o2: '#ffd700', sky: ['#0d1b4c', '#ff8c42'], light: '#ffe08a', guard: '#9d4edd' }
+    { bg: '#1e3a6e', b1: '#27498a', b2: '#22427d', mortar: '#11213f', top: '#f4f7ff', front: '#8aa6d6', block: '#3c64b0', blockL: '#5b85d6', o1: '#7de2fc', o2: '#ffd700', sky: ['#0d1b4c', '#ff8c42'], light: '#ffe08a', guard: '#9d4edd' },
+    // 5 — Пальмовый оазис (улица: небо, дюны, город караванщиков)
+    { bg: '#c98d4a', b1: '#d9a05c', b2: '#cf9752', mortar: '#8a5a2b', top: '#f6dca0', front: '#c8873f', block: '#b9783c', blockL: '#dba060', o1: '#2ec4b6', o2: '#ffd23f', sky: ['#1e5aa8', '#6fb3d9'], light: '#fff0b0', guard: '#e07a1f', out: 'oasis' },
+    // 6 — Царский зверинец (мраморная аркада на закате)
+    { bg: '#4a2a5e', b1: '#5a3470', b2: '#512e66', mortar: '#2a1438', top: '#f3e6f7', front: '#b89ac8', block: '#7a5a96', blockL: '#a07cc0', o1: '#2ec46b', o2: '#ffd23f', sky: ['#2b1a4f', '#f08a5d'], light: '#ffcf8a', guard: '#2a9d4f', out: 'zoo' },
+    // 7 — Зимний царский сад (снег, лёд, северное сияние)
+    { bg: '#1d3b6e', b1: '#264a85', b2: '#22437a', mortar: '#10224a', top: '#f4f9ff', front: '#9fbbe0', block: '#5a7fb8', blockL: '#86a8dc', o1: '#7de2fc', o2: '#e8f4ff', sky: ['#061633', '#6f8fc7'], light: '#bfe3ff', guard: '#3a86ff', out: 'winter', snow: true }
   ];
 
   // ───────────────────────── Ввод ─────────────────────────
@@ -238,7 +251,20 @@
   const legH = (l, k) => Math.cos(l * D2R) * 15 + Math.cos((l + k) * D2R) * 16;
 
   // Палитры персонажей
-  const PAL_HERO = { kind: 'hero', skin: '#e9b07f', skinD: '#c98d5c', coat: '#11a89e', coatD: '#0b7a73', trim: '#ffd23f', sash: '#e63946', pants: '#f4ead2', pantsD: '#cfc2a0', boot: '#3b2416', hat: '#d1172b', fur: '#f3e3c3' };
+  const PAL_HERO = { kind: 'hero', skin: '#e9b07f', skinD: '#c98d5c', coat: '#11a89e', coatD: '#0b7a73', trim: '#ffd23f', sash: '#e63946', pants: '#f4ead2', pantsD: '#cfc2a0', boot: '#3b2416', hat: '#d1172b', fur: '#f3e3c3', hatStyle: 'borik' };
+  // Гардероб: наряды, след меча, спутник (цены в монетах)
+  const SKINS = {
+    erlan: { price: 0, pal: {} },
+    batyr: { price: 80, pal: { coat: '#5c6b80', coatD: '#424e60', trim: '#ffd23f', sash: '#b5172f', pants: '#3a3a46', pantsD: '#2a2a33', boot: '#2a1a10', hat: '#c9ced8', fur: '#b5172f', hatStyle: 'helm' } },
+    nomad: { price: 100, pal: { coat: '#8a5a2b', coatD: '#6b4320', trim: '#e9c46a', sash: '#2a9d8f', pants: '#efe3c8', pantsD: '#cbbd9c', boot: '#3b2416', hat: '#b5172f', fur: '#7a5230', hatStyle: 'tymaq' } },
+    winter: { price: 120, pal: { coat: '#f1f5fb', coatD: '#c9d4e6', trim: '#7de2fc', sash: '#3a86ff', pants: '#dbe6f5', pantsD: '#b8c6dc', boot: '#5a3a2a', hat: '#3a86ff', fur: '#ffffff', hatStyle: 'tymaq' } },
+    sultan: { price: 180, pal: { coat: '#6a1b9a', coatD: '#4a126c', trim: '#ffd700', sash: '#ffd700', pants: '#fff4d6', pantsD: '#e0d2b0', boot: '#7a1f1f', hat: '#fff4d6', fur: '#ffd700', hatStyle: 'turban' } },
+    shadow: { price: 250, pal: { coat: '#1b1f3a', coatD: '#11142a', trim: '#7de2fc', sash: '#c77dff', pants: '#262a4a', pantsD: '#1a1d36', boot: '#0d0e1c', hat: '#1b1f3a', fur: '#3a3f6a', hatStyle: 'hood' } }
+  };
+  const TRAILS = { none: { price: 0 }, fire: { price: 60, cols: ['#ff9f1c', '#ffd166', '#e63946'] }, ice: { price: 60, cols: ['#7de2fc', '#e8f4ff', '#3a86ff'] }, rainbow: { price: 120, cols: ['#ff5d8f', '#ffd23f', '#2ec46b', '#7de2fc', '#c77dff'] } };
+  const PETS = { nopet: { price: 0 }, eagle: { price: 150 }, monkey: { price: 150 } };
+  const palCache = {};
+  function heroPal(id) { id = id || equip.skin; return palCache[id] || (palCache[id] = Object.assign({}, PAL_HERO, (SKINS[id] || SKINS.erlan).pal)); }
   function guardPal(theme, boss) {
     if (boss) return { kind: 'boss', skin: '#9c8bb5', skinD: '#7a6a94', coat: '#24123d', coatD: '#170a29', trim: '#ffd700', sash: '#9d4edd', pants: '#2d1b4e', pantsD: '#1f1238', boot: '#0d0718', hat: '#ffd700', fur: '#9d4edd', eye: '#ff3355' };
     const c = THEMES[theme].guard;
@@ -317,12 +343,38 @@
     if (pal.kind === 'hero') {
       ctx.fillRect(ex - 0.7, ey - 0.8, 1.5, 1.6);
       ctx.fillStyle = '#3a2214'; ctx.fillRect(hd[0] + (face > 0 ? 1 : -4.5), hd[1] + 2.4, 3.5, 1); // усы
-      // борік: тулья и меховая опушка
-      ctx.fillStyle = pal.hat;
-      ctx.beginPath(); ctx.arc(hd[0] - 0.5 * face, hd[1] - 4.2, 5.2, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = pal.trim; ctx.fillRect(hd[0] - 0.8 * face - 0.8, hd[1] - 10.2, 1.6, 2);
-      ctx.fillStyle = pal.fur;
-      roundRect(hd[0] - 6.8, hd[1] - 5.6, 13.6, 3.8, 1.8); ctx.fill();
+      const hs = pal.hatStyle;
+      if (hs === 'helm') { // дулыға батыра: стальной шлем с шишаком, бармицей и красным султаном
+        ctx.fillStyle = '#8f99ab'; ctx.fillRect(hd[0] - 6, hd[1] - 2, 12, 6.5);
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.moveTo(hd[0] - 6.4, hd[1] - 2.5); ctx.quadraticCurveTo(hd[0], hd[1] - 15, hd[0] + 6.4, hd[1] - 2.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(hd[0] - 3 * face, hd[1] - 9, 1.2, 6);
+        ctx.fillStyle = pal.trim; ctx.fillRect(hd[0] - 6.4, hd[1] - 3.6, 12.8, 1.8); ctx.fillRect(hd[0] - 0.7, hd[1] - 16, 1.4, 4);
+        ctx.fillStyle = pal.fur; ctx.beginPath(); ctx.moveTo(hd[0], hd[1] - 15); ctx.quadraticCurveTo(hd[0] - 9 * face, hd[1] - 19, hd[0] - 11 * face, hd[1] - 9); ctx.quadraticCurveTo(hd[0] - 5 * face, hd[1] - 14, hd[0], hd[1] - 13); ctx.fill();
+        ctx.fillStyle = '#1a1010'; ctx.fillRect(ex - 0.7, ey - 0.8, 1.5, 1.6);
+      } else if (hs === 'tymaq') { // тымақ: меховая шапка с ушами
+        ctx.fillStyle = pal.fur; roundRect(hd[0] - 7.5, hd[1] - 6, 15, 5, 2.4); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(hd[0] - 5 * face, hd[1] + 1.5, 2.6, 5.5, 0.2 * face, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.moveTo(hd[0] - 5.5, hd[1] - 5.5); ctx.lineTo(hd[0] - 1, hd[1] - 14); ctx.lineTo(hd[0] + 5.5, hd[1] - 5.5); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pal.trim; ctx.fillRect(hd[0] - 1.6, hd[1] - 15.5, 3, 2.4);
+      } else if (hs === 'turban') { // сәлде с пером и самоцветом
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.ellipse(hd[0] - 0.5 * face, hd[1] - 5.5, 7.2, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(180,150,90,0.6)'; ctx.lineWidth = 0.8;
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.ellipse(hd[0] - 0.5 * face, hd[1] - 4.5 - i * 2.2, 6.6 - i * 1.2, 1.8, 0.15 * face, 0, Math.PI); ctx.stroke(); }
+        ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(hd[0] + 3 * face, hd[1] - 6, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.trim; ctx.beginPath(); ctx.moveTo(hd[0] + 3 * face, hd[1] - 7); ctx.quadraticCurveTo(hd[0] + 1 * face, hd[1] - 17, hd[0] - 3 * face, hd[1] - 19); ctx.quadraticCurveTo(hd[0] + 3 * face, hd[1] - 14, hd[0] + 4 * face, hd[1] - 7); ctx.fill();
+      } else if (hs === 'hood') { // капюшон тени со светящимися глазами
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.arc(hd[0] - 0.8 * face, hd[1] - 0.5, 7, Math.PI * 0.95, Math.PI * 2.05); ctx.lineTo(hd[0] - 6 * face, hd[1] + 6); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hd[0] - 5 * face, hd[1] - 6); ctx.lineTo(hd[0] - 10 * face, hd[1] - 9); ctx.lineTo(hd[0] - 6 * face, hd[1] - 2); ctx.fill();
+        ctx.fillStyle = '#0d0e1c'; ctx.fillRect(hd[0] - 1 + face, hd[1] - 2.5, 6 * face, 5);
+        ctx.fillStyle = pal.trim; ctx.shadowColor = pal.trim; ctx.shadowBlur = 5; ctx.fillRect(ex - 0.8, ey - 0.6, 2, 1.3); ctx.shadowBlur = 0;
+      } else {
+        // борік: тулья и меховая опушка
+        ctx.fillStyle = pal.hat;
+        ctx.beginPath(); ctx.arc(hd[0] - 0.5 * face, hd[1] - 4.2, 5.2, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = pal.trim; ctx.fillRect(hd[0] - 0.8 * face - 0.8, hd[1] - 10.2, 1.6, 2);
+        ctx.fillStyle = pal.fur;
+        roundRect(hd[0] - 6.8, hd[1] - 5.6, 13.6, 3.8, 1.8); ctx.fill();
+      }
     } else {
       // шлем (дулыға) или корона колдуна
       ctx.fillStyle = pal.kind === 'boss' ? '#2b1a45' : '#3b3f4a';
@@ -360,8 +412,14 @@
       seg(g0, g1, 2.2, '#ffcf40');
       seg(hn, add(hn, V(sa + 180, 3)), 2.6, '#7a4a1a');
       if (opt.swipe) {
-        ctx.strokeStyle = 'rgba(255,255,255,' + opt.swipe + ')'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(sh[0], sh[1], 30, face > 0 ? -1.1 : Math.PI + 1.1, face > 0 ? 0.4 : Math.PI - 0.4, face < 0); ctx.stroke();
+        const tc = opt.trail;
+        const arcs = tc ? tc.length : 1;
+        for (let i = 0; i < arcs; i++) {
+          ctx.strokeStyle = tc ? tc[i] : '#ffffff'; ctx.globalAlpha = (opt.alpha === undefined ? 1 : opt.alpha) * opt.swipe * (tc ? 0.85 : 1); ctx.lineWidth = tc ? 2.2 : 3;
+          if (tc) { ctx.shadowColor = tc[i]; ctx.shadowBlur = 6; }
+          ctx.beginPath(); ctx.arc(sh[0], sh[1], 30 - i * 2.4, face > 0 ? -1.1 : Math.PI + 1.1, face > 0 ? 0.4 : Math.PI - 0.4, face < 0); ctx.stroke();
+        }
+        ctx.shadowBlur = 0; ctx.globalAlpha = opt.alpha === undefined ? 1 : opt.alpha;
       }
     }
     ctx.restore();
@@ -380,6 +438,10 @@
   let debris = [], parts = [], guards = [], exitOpen = 0, exitOpening = false, exitCells = [];
   let player = null, levelStart = null, shake = 0, lastMinuteShown = -1, roomCache = null, cacheKey = '';
   let curRoom = { x: 0, y: 0 }, flash = 0, deathTimer = 0, victoryT = 0;
+  // v4: задания, звери, предметы
+  let coinsMap = new Map(), gotCoins = new Set(), coinTotal = 0, monkeys = new Map(), cages = new Map(), lanterns = new Map(), elephants = [];
+  let freed = [], flakes = [], task = null, pet = null, irisT = 9, slowmo = 0, trailT = 0;
+  const CREATURES = ['tulpar', 'barys', 'samruk', 'deer'];
 
   const key = (r, c) => r * 1000 + c;
   const cellAt = (r, c) => (c < 0 || c >= lv.w || r < 0 ? '#' : r >= lv.h ? ' ' : grid[r][c]);
@@ -398,7 +460,9 @@
     grid = def.rows.map((r) => r.split(''));
     for (let r = 0; r < lv.h - 1; r++) for (let c = 0; c < lv.w; c++) if (grid[r][c] === ' ' && grid[r + 1][c] === '#') grid[r][c] = '_';
     gates = new Map(); plates = new Map(); crumbles = new Map(); spikes = new Map(); scrolls = new Map(); runes = new Map();
-    overlay = null; foundWords = 0; let wi = 0;
+    coinsMap = new Map(); monkeys = new Map(); cages = new Map(); lanterns = new Map(); elephants = []; freed = []; coinTotal = 0;
+    gotCoins = new Set(store.get('got' + idx, []));
+    overlay = null; foundWords = 0; let wi = 0, ci = 0;
     debris = []; parts = []; guards = []; exitCells = []; exitOpen = 0; exitOpening = false;
     let start = null, hasPlate = false, hasBoss = false;
     for (let r = 0; r < lv.h; r++) for (let c = 0; c < lv.w; c++) {
@@ -414,7 +478,18 @@
       else if (ch === '^') spikes.set(key(r, c), { out: 0, near: 0 });
       else if (ch === 'w') scrolls.set(key(r, c), LRN.LEVEL_WORDS[idx][wi++ % 8]);
       else if (ch === 'Q') runes.set(key(r, c), { r, c, open: 0, solved: false });
+      else if (ch === 'o') { coinTotal++; if (gotCoins.has(key(r, c))) grid[r][c] = '_'; else coinsMap.set(key(r, c), true); }
+      else if (ch === 'M') monkeys.set(key(r, c), { r, c, fed: false, t: 0 });
+      else if (ch === 'C') cages.set(key(r, c), { r, c, kind: CREATURES[ci++ % 4], open: false });
+      else if (ch === 'l') lanterns.set(key(r, c), { r, c, lit: false });
+      else if (ch === 'e') elephants.push({ r, c, face: c % 2 ? -1 : 1, seed: c * 0.7 + r, trumpet: false });
     }
+    // задание уровня: прогресс считается по ходу игры, награда выдаётся один раз
+    const doneTasks = store.get('tasks', {});
+    task = { type: def.task || 'words', complete: false, everDone: !!doneTasks[idx], buildT: 0 };
+    flakes = [];
+    if (THEMES[def.theme].snow) for (let i = 0; i < 70; i++) flakes.push({ x: rand(0, RW), y: rand(0, RH), s: rand(0.6, 1.8), v: rand(14, 34), ph: rand(0, 6) });
+    pet = null; irisT = 0; slowmo = 0;
     // связь плит и ворот: явная из уровня, иначе — ближайшие ворота
     for (const [, pl] of plates) {
       if (pl.type === 'P') continue;
@@ -430,7 +505,8 @@
     lv.hasBoss = hasBoss;
     const s = fromSave || levelStart;
     player = makeHero(start[0], start[1], s);
-    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target };
+    player.fruit = 0; player.keys = 0;
+    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target, v: 4 };
     store.set('save', levelStart);
     curRoom = roomOf(player);
     roomCache = null; gameOverState = null; deathTimer = 0;
@@ -440,6 +516,55 @@
     hint = null; guideT = 0; gateGuide = null; exitGuide = false; lockedCd = 0; navCache = null; hintFlags = {};
     SND.playTrack('l' + (idx + 1));
     if (idx < 2) mentor('start', null, { delay: 3.4, dur: 7, guide: 10 });
+    else mentor('task', taskText(), { delay: 3.4, dur: 6 });
+  }
+  function taskText() { const t = I18N[lang].tasks; return task.type === 'lanterns' && THEMES[LEVELS[levelIdx].theme].snow ? t.lanternsIce : t[task.type]; }
+  function taskProgress() {
+    if (!task) return [0, 1];
+    switch (task.type) {
+      case 'words': return [foundWords, 8];
+      case 'guards': return [guards.filter((g) => !g.alive).length, guards.length];
+      case 'coins': return [gotCoins.size, coinTotal];
+      case 'fruit': return [[...monkeys.values()].filter((m) => m.fed).length, monkeys.size];
+      case 'cages': return [[...cages.values()].filter((m) => m.open).length, cages.size];
+      case 'lanterns': return [[...lanterns.values()].filter((m) => m.lit).length, lanterns.size];
+    }
+    return [0, 1];
+  }
+  // спутник: беркут парит над плечом, обезьянка скачет следом
+  function updatePet(dt) {
+    if (equip.pet === 'nopet' || !player) { pet = null; return; }
+    const e = player;
+    if (!pet || pet.kind !== equip.pet || Math.abs(pet.x - e.x) > 300 || Math.abs(pet.y - e.y) > 200) pet = { kind: equip.pet, x: e.x - e.face * 24, y: e.y, vy: 0, hop: 0, face: e.face };
+    if (pet.kind === 'eagle') {
+      const tx = e.x - e.face * 18, ty = e.y - 82 + Math.sin(gameTime * 2.2) * 5;
+      pet.x = lerp(pet.x, tx, Math.min(1, dt * 3)); pet.y = lerp(pet.y, ty, Math.min(1, dt * 3)); pet.face = Math.sign(e.x - pet.x) || e.face;
+    } else {
+      const tx = e.x - e.face * 26;
+      const dx = tx - pet.x; pet.x += clamp(dx * dt * 4, -160 * dt, 160 * dt);
+      if (Math.abs(dx) > 4) pet.face = Math.sign(dx);
+      pet.hop = Math.abs(dx) > 6 ? Math.abs(Math.sin(gameTime * 12)) * 6 : 0;
+      pet.y = lerp(pet.y, e.st === 'air' || e.st === 'hang' || e.st === 'climb' ? pet.y : e.y, Math.min(1, dt * 6));
+    }
+    // след меча: искры за бегущим героем
+    const tr0 = TRAILS[equip.trail];
+    if (tr0 && tr0.cols && ['run', 'air', 'strike'].includes(e.st)) {
+      trailT -= dt;
+      if (trailT <= 0) { trailT = 0.04; parts.push({ x: e.x - e.face * 6 + rand(-3, 3), y: e.y - rand(8, 40), vx: -e.face * rand(10, 30), vy: rand(-20, 5), life: 0.5, max: 0.5, col: tr0.cols[Math.floor(Math.random() * tr0.cols.length)], g: 0, size: rand(1.2, 2.4) }); }
+    }
+  }
+  function updateTask(dt) {
+    if (!task || task.complete) { if (task && task.buildT > 0) { task.buildT -= dt; if (task.buildT <= 0 && !overlay && player.st !== 'dead') openBuild(levelIdx); } return; }
+    const [n, tot] = taskProgress();
+    if (tot > 0 && n >= tot) {
+      task.complete = true; SND.play('task'); flash = -0.6;
+      const first = !task.everDone;
+      if (first) { const d = store.get('tasks', {}); d[levelIdx] = 1; store.set('tasks', d); addCoins(50); task.everDone = true; }
+      LRN.unlockPhrases(target, levelIdx);
+      banner = { text: tr('taskDone'), sub: first ? tr('reward')(50) : taskText(), t: 2.6 };
+      spark(player.x, player.y - 50, 30, '#ffd23f', 120, 1.2, 40);
+      task.buildT = 2.4;
+    }
   }
 
   function makeHero(r, c, s) {
@@ -708,8 +833,8 @@
         break;
       }
       case 'run': {
-        const target = 140;
-        e.vx = lerp(e.vx, e.face * target, Math.min(1, dt * 9));
+        const target = 140, icy = cellAt(rowOf(e.y), colOf(e.x)) === 'i';
+        e.vx = lerp(e.vx, e.face * target, Math.min(1, dt * (icy ? 3.5 : 9)));
         if (moveX(e, e.vx * dt)) { e.vx = 0; setSt(e, 'stand'); break; }
         stepSound(e, 0.26);
         if (!supported(e.x, e.y, 2)) { startAir(e, e.vx * 0.8, 0, 'fall'); break; }
@@ -721,10 +846,12 @@
         break;
       }
       case 'skid': {
-        e.vx = lerp(e.vx, 0, Math.min(1, dt * 8));
+        const icy = cellAt(rowOf(e.y), colOf(e.x)) === 'i';
+        e.vx = lerp(e.vx, 0, Math.min(1, dt * (icy ? 1.7 : 8)));
         moveX(e, e.vx * dt);
+        if (icy && Math.abs(e.vx) > 30 && Math.random() < 0.4) parts.push({ x: e.x, y: e.y - 2, vx: rand(-10, 10), vy: rand(-30, -10), life: 0.4, max: 0.4, col: '#e8f4ff', g: 60, size: 1.5 });
         if (!supported(e.x, e.y, 2)) { startAir(e, e.vx, 0, 'fall'); break; }
-        if (e.t > 0.22) { e.vx = 0; if (e.turnAfter) { e.face = -e.face; setSt(e, back || fwd ? 'run' : 'stand'); } else setSt(e, 'stand'); }
+        if (e.t > (icy ? 0.75 : 0.22)) { e.vx = 0; if (e.turnAfter) { e.face = -e.face; setSt(e, back || fwd ? 'run' : 'stand'); } else setSt(e, 'stand'); }
         break;
       }
       case 'walk': {
@@ -985,7 +1112,8 @@
   function bossDefeated() {
     exitOpening = true; showMsg(tr('exitOpened'), 3); exitGuide = true; navCache = null;
     spark(player.x, player.y - 40, 30, '#c77dff', 120, 1.2, 0);
-    mentor('bossDown', null, { delay: 1, dur: 6 }); SND.playTrack('l5');
+    mentor('bossDown', null, { delay: 1, dur: 6 }); SND.playTrack('l' + LEVELS.length);
+    slowmo = 1.4; flash = -1; shake = 0.4;
   }
 
   // ───────────────────────── Стража ─────────────────────────
@@ -1058,6 +1186,8 @@
   function pendAngle(r, c) { return 1.15 * Math.sin((gameTime + c * 0.37 + r * 0.9) * (Math.PI * 2 / PEND_PERIOD)); }
   // Магическая завеса: 1.8 с выключена, 0.5 с мигает (предупреждение), 1.1 с горит
   const CURTAIN_PERIOD = 3.4;
+  const CROC_PERIOD = 4.2;
+  function crocState(r, c) { const ph = (gameTime + c * 0.83 + r * 0.4) % CROC_PERIOD; return ph < 2.4 ? 0 : ph < 3.0 ? 0.5 : ph < 3.9 ? 1 : 0.5; }
   function curtainState(r, c) { const ph = (gameTime + c * 0.61 + r * 0.3) % CURTAIN_PERIOD; return ph < 1.8 ? 0 : ph < 2.3 ? 0.5 : 1; }
   function fireLevel(r, c) {
     const ph = (gameTime + c * 0.53) % 3.4;
@@ -1069,6 +1199,38 @@
   function envHazards(e, dt) {
     const r = rowOf(e.y), c = colOf(e.x), ch = cellAt(r, c);
     const grounded = onGround(e);
+    const near = (cc, d) => Math.abs(e.x - (cc * TW + 20)) < d;
+    // монеты, фрукты, ключи
+    if ((grounded || e.st === 'air') && near(c, 15)) {
+      if (ch === 'o') { setCell(r, c, '_'); coinsMap.delete(key(r, c)); gotCoins.add(key(r, c)); store.set('got' + levelIdx, [...gotCoins]); addCoins(5); SND.play('coin'); spark(c * TW + 20, e.y - 30, 10, '#ffd23f', 70, 0.6, 60); }
+      else if (ch === 'F') { setCell(r, c, '_'); e.fruit = (e.fruit || 0) + 1; SND.play('potion'); spark(c * TW + 20, e.y - 20, 10, '#ff6b6b', 60, 0.6, 40); onceHint('fruit', null, { dur: 4 }); }
+      else if (ch === 'k') { setCell(r, c, '_'); e.keys = (e.keys || 0) + 1; SND.play('unsheathe'); spark(c * TW + 20, e.y - 20, 12, '#ffd23f', 70, 0.6, 40); onceHint('key', null, { dur: 4 }); }
+    }
+    if (grounded) for (let cc = c - 1; cc <= c + 1; cc++) {
+      const m = monkeys.get(key(r, cc));
+      if (m && !m.fed && near(cc, 34)) {
+        if (e.fruit > 0) { e.fruit--; m.fed = true; m.t = 0; SND.play('monkey'); addCoins(5); spark(cc * TW + 20, e.y - 60, 14, '#ffd23f', 80, 0.8, 120); mentor('monkeyFed', null, { dur: 3 }); }
+        else onceHint('needFruit', null, { dur: 3.5 });
+      }
+      const cg = cages.get(key(r, cc));
+      if (cg && !cg.open && near(cc, 30)) {
+        if (e.keys > 0) {
+          e.keys--; cg.open = true; SND.play('free'); addCoins(10); flash = -0.4;
+          freed.push({ kind: cg.kind, x: cc * TW + 22, y: (r + 1) * TH - 8, t: 0, dir: e.face || 1 });
+          showMsg(tr('freed')(I18N[lang].creatures[cg.kind]), 3); spark(cc * TW + 20, e.y - 40, 26, '#fff3b0', 110, 1, 0);
+        } else onceHint('needKey', null, { dur: 3.5 });
+      }
+      const ln = lanterns.get(key(r, cc));
+      if (ln && !ln.lit && near(cc, 22)) { ln.lit = true; SND.play('ignite'); spark(cc * TW + 20, e.y - 40, 18, '#ffb347', 90, 0.8, -60); onceHint('lantern', null, { dur: 3 }); }
+    }
+    // крокодил под мостком: щёлкает по ритму, не убивает, а кусает и отбрасывает
+    if (ch === 'c' && near(c, 18)) onceHint('croc', null, { dur: 5 });
+    if (ch === 'c' && grounded && near(c, 14) && crocState(r, c) === 1 && e.inv <= 0 && e.st !== 'dead') {
+      const back = e.vx ? -Math.sign(e.vx) : -e.face;
+      SND.play('chomp'); hurt(e, 1, 'fire', 0); moveX(e, back * 28); spark(c * TW + 20, e.y - 10, 14, '#c8fff4', 90, 0.5, 200);
+      if (e.st !== 'dead') { e.inv = 1.2; if (e.st === 'run') setSt(e, 'stand'); }
+    }
+    if (ch === 'i' && grounded) onceHint('ice', null, { dur: 5 });
     // свиток со словом
     if (grounded && ch === 'w' && Math.abs(e.x - (c * TW + 20)) < 14) {
       const id = scrolls.get(key(r, c)); setCell(r, c, '_'); foundWords++;
@@ -1182,6 +1344,15 @@
       const p = parts[i]; p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
       p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
     }
+    // освобождённые звери улетают / убегают
+    for (let i = freed.length - 1; i >= 0; i--) { freed[i].t += dt; if (freed[i].t > 3.6) freed.splice(i, 1); }
+    for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(gameTime * 0.8 + f.ph) * 10 * dt; if (f.y > RH) { f.y = -4; f.x = rand(0, RW); } }
+    for (const el of elephants) {
+      const tr0 = (gameTime * 0.25 + el.seed * 0.1) % 1 > 0.92;
+      if (tr0 && !el.trumpet && Math.floor(el.c / 12) === curRoom.x && Math.floor(el.r / 3) === curRoom.y) SND.play('trumpet');
+      el.trumpet = tr0;
+    }
+    for (const [, m] of monkeys) m.t += dt;
     // искры факелов и пузырьки зелий в текущей комнате
     if (Math.random() < 0.25) {
       const rx = curRoom.x * 12, ry = curRoom.y * 3;
@@ -1195,7 +1366,7 @@
     readInput();
     if (scene === 'train') { if (overlay) updateOverlay(dt); else scene = 'title'; endInput(); return; }
     if (scene === 'chapter') { menuT += dt; if (menuT > 1 && (pressed('enter') || pressed('a') || pressed('b'))) { SND.play('select'); endChapter(); } endInput(); return; }
-    if (['title', 'story', 'controls', 'victory', 'pick', 'dict'].includes(scene)) { updateMenu(dt); endInput(); return; }
+    if (['title', 'story', 'controls', 'victory', 'pick', 'dict', 'wardrobe'].includes(scene)) { updateMenu(dt); endInput(); return; }
     if (scene !== 'game') { endInput(); return; }
     if (pressed('pause')) { paused = !paused; if (paused) menuSel = 0; }
     if (paused) { updatePauseMenu(); endInput(); return; }
@@ -1205,8 +1376,12 @@
       endInput(); return;
     }
     if (overlay) { updateOverlay(dt); endInput(); return; }
+    if (slowmo > 0) { slowmo -= dt; dt *= 0.3; } // замедленная съёмка (победа над колдуном)
+    irisT += dt;
     if (pressed('hint')) showGoalHint();
     updateHints(dt);
+    updateTask(dt);
+    updatePet(dt);
     if (timed && player.st !== 'ring' && player.st !== 'exit') {
       timeLeft -= dt;
       if (timeLeft <= 0) { timeLeft = 0; gameOverState = 'timeup'; deathTimer = 0; SND.play('deathTune'); }
@@ -1303,6 +1478,19 @@
   }
   function drawRoomStatic(g, rx, ry) {
     const th = theme, c0 = rx * 12, r0 = ry * 3;
+    if (th.out) drawOutdoorBack(g, rx, ry); else drawIndoorBack(g, rx, ry);
+    drawRoomCells(g, rx, ry);
+  }
+  // улица: небо, город, дюны / аркада / зимний сад + полупрозрачная кладка террас
+  function drawOutdoorBack(g, rx, ry) {
+    const th = theme;
+    PR.backdrop(g, th.out, RW, RH, rx, ry);
+    const haze = g.createLinearGradient(0, 0, 0, RH);
+    haze.addColorStop(0, 'rgba(0,0,0,0)'); haze.addColorStop(1, hexA(th.mortar, 0.35));
+    g.fillStyle = haze; g.fillRect(0, 0, RW, RH);
+  }
+  function drawIndoorBack(g, rx, ry) {
+    const th = theme, c0 = rx * 12, r0 = ry * 3;
     // задняя стена
     g.fillStyle = th.bg; g.fillRect(0, 0, RW, RH);
     for (let y = 0; y < RH; y += 16) {
@@ -1337,6 +1525,9 @@
       }
       g.globalAlpha = 1;
     }
+  }
+  function drawRoomCells(g, rx, ry) {
+    const th = theme, c0 = rx * 12, r0 = ry * 3;
     // декор и тени по клеткам
     for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
       const r = r0 + rr, col = c0 + cc, ch = cellAt(r, col), x = cc * TW, yTop = rr * TH, yF = yTop + TH;
@@ -1374,7 +1565,15 @@
     // полы (статичные)
     for (let rr = -1; rr < 3; rr++) for (let cc = -1; cc <= 12; cc++) {
       const r = r0 + rr, col = c0 + cc, ch = cellAt(r, col);
-      if (isFloor(r, col) && !'~prP'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
+      if (isFloor(r, col) && !'~prPc'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
+    }
+    // растения на полу: кактусы в оазисе, розы в зверинце, сугробы в зимнем саду, цветы в Лунном саду
+    const kind = th.out === 'oasis' ? 'cactus' : th.out === 'zoo' ? 'rose' : th.out === 'winter' ? 'snow' : levelIdx === 2 ? 'bush' : null;
+    if (kind) for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
+      const r = r0 + rr, col = c0 + cc;
+      if (cellAt(r, col) !== '_' || hash(col * 7 + 3, r * 11) > 0.2) continue;
+      if (!isFloor(r, col - 1) || !isFloor(r, col + 1)) continue;
+      PR.plant(g, hash(col, r) > 0.5 && kind === 'cactus' ? 'bush' : kind, cc * TW + 14 + hash(r, col) * 12, (rr + 1) * TH - 6, col, 0);
     }
   }
   function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
@@ -1443,6 +1642,18 @@
       g.fillStyle = '#ff6a00'; g.globalAlpha = 0.5; g.fillRect(x + 13, fr - 7, 16, 2); g.globalAlpha = 1;
     }
     if (ch === '^') { g.fillStyle = 'rgba(0,0,0,0.5)'; for (let i = 0; i < 4; i++) g.fillRect(x + 9 + i * 8, fr - 6, 3, 2); }
+    if (ch === 'i') { // лёд: голубая гладь с бликами
+      g.fillStyle = 'rgba(160,220,255,0.75)';
+      g.beginPath(); g.moveTo(x, fr); g.lineTo(x + DX, fr - DY); g.lineTo(x + TW + DX, fr - DY); g.lineTo(x + TW, fr); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x + 6, fr - 4, 10, 1); g.fillRect(x + 22, fr - 8, 7, 1);
+      g.fillStyle = 'rgba(120,200,255,0.55)'; g.fillRect(x, fr, TW, 9);
+      g.fillStyle = 'rgba(230,248,255,0.9)'; for (let i = 0; i < 4; i++) g.fillRect(x + 3 + i * 10, fr + 9, 2, 3 + (i % 2) * 3);
+    } else if (th.snow) { // снежная шапка на плитах
+      g.fillStyle = '#f7fbff';
+      g.beginPath(); g.moveTo(x, fr + 1); g.lineTo(x + DX, fr - DY); g.lineTo(x + TW + DX, fr - DY); g.lineTo(x + TW, fr + 1);
+      for (let i = 4; i >= 0; i--) g.quadraticCurveTo(x + i * 8 + 4, fr + 3 + hash(col, i) * 3, x + i * 8, fr + 1);
+      g.closePath(); g.fill();
+    }
   }
   function roundRect2(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function drawWindow(g, x, yTop, r, col) {
@@ -1507,7 +1718,26 @@
         ctx.beginPath(); ctx.moveTo(x + 13, py - 1.5); ctx.lineTo(x + 15, py - 4.5); ctx.lineTo(x + 31, py - 4.5); ctx.lineTo(x + 29, py - 1.5); ctx.closePath(); ctx.fill();
         if (ch === 'P') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,210,63,${0.25 + 0.15 * Math.sin(gameTime * 4)})`; ctx.beginPath(); ctx.ellipse(x + 22, py - 3, 16, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       }
+      if (ch === 'c' && rr >= 0) PR.crocodile(ctx, x + 20, yF, gameTime, crocState(r, col), col);
       if (rr < 0) continue;
+      if (ch === 'Y') drawTree(x + 20, yF, r, col);
+      if (ch === 'M') {
+        const top = PR.palm(ctx, x + 20, yF - 4, 64, col, gameTime, false), m = monkeys.get(key(r, col));
+        const fed = m && m.fed;
+        PR.monkey(ctx, top[0] + 2, top[1] + 22 + (fed ? 0 : Math.sin(gameTime * 2) * 1), gameTime, fed ? 1 : 0, player && player.x > col * TW + 20 ? 1 : -1, 0.95);
+        if (!fed && player && Math.abs(player.x - (col * TW + 20)) < 90 && rowOf(player.y) === r) { // облачко «хочу гранат»
+          const bx = top[0] + 18, by = top[1] + 4;
+          ctx.fillStyle = 'rgba(255,248,231,0.92)'; roundRect(bx - 9, by - 9, 18, 16, 6); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(bx - 6, by + 6); ctx.lineTo(bx - 10, by + 11); ctx.lineTo(bx - 2, by + 6); ctx.fill();
+          PR.fruit(ctx, bx, by - 1, 0);
+        }
+      }
+      if (ch === 'e') { const el = elephants.find((q) => q.r === r && q.c === col); PR.elephant(ctx, x + 20, yF, gameTime, el ? el.face : 1, el ? el.seed : 0); }
+      if (ch === 'C') { const cg = cages.get(key(r, col)); PR.cage(ctx, x + 20, yF, cg ? cg.kind : 'tulpar', gameTime, cg && cg.open); }
+      if (ch === 'F') PR.fruit(ctx, x + 22, yF - 16, gameTime);
+      if (ch === 'k') PR.keyItem(ctx, x + 20, yF - 18, gameTime);
+      if (ch === 'o') PR.coin(ctx, x + 20, yF - 16, gameTime);
+      if (ch === 'l') { const ln = lanterns.get(key(r, col)); PR.lantern(ctx, x + 20, yF - 3, ln && ln.lit, gameTime, theme.snow ? 'ice' : 'forge'); }
       if (ch === 'T') drawFlame(x + 20, yTop + 24, col * 7 + r);
       if (ch === 'G') drawGate(x, yTop, gates.get(key(r, col)));
       if (ch === 'E') drawExit(x, yTop);
@@ -1528,6 +1758,16 @@
         ctx.globalAlpha = 1;
       }
     }
+  }
+  // дерево по теме уровня: пальма (оазис, зверинец), ель (зимний сад), цветущее дерево (остальные)
+  function drawTree(x, yF, r, col) {
+    if (theme.out === 'winter') { PR.fir(ctx, x, yF - 4, 58, col, gameTime); return; }
+    if (theme.out) { PR.palm(ctx, x, yF - 4, 58 + hash(col, r) * 8, col, gameTime, false); return; }
+    ctx.fillStyle = '#4a2e1a'; ctx.fillRect(x - 2.5, yF - 30, 5, 26);
+    const cols = ['#ff5d8f', '#f9f871', '#7de2fc', '#c77dff'];
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#1f6b5c' : '#2f8f7a'; ctx.beginPath(); ctx.arc(x - 9 + i * 6, yF - 38 - (i % 2) * 7, 10, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(gameTime * 2 + i); ctx.beginPath(); ctx.arc(x - 14 + hash(col, i) * 28, yF - 50 + hash(i, col) * 22, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
   }
   function drawScroll(x, y, seed) {
     const b = Math.sin(gameTime * 2.5 + seed) * 2.5;
@@ -1768,7 +2008,15 @@
     }
     drawGuide();
     for (const g of guards) drawEntity(g);
+    if (pet && pet.kind === 'monkey') PR.monkey(ctx, pet.x, pet.y - 16 - pet.hop, gameTime, 1, pet.face, 0.7);
     drawEntity(player);
+    if (pet && pet.kind === 'eagle') PR.eagle(ctx, pet.x, pet.y, gameTime, pet.face);
+    for (const f of freed) { // освобождённый зверь: крылатые взлетают, остальные убегают
+      const fly = f.kind === 'tulpar' || f.kind === 'samruk', k = f.t;
+      const fx = f.x + f.dir * k * (fly ? 50 : 110), fy = f.y - (fly ? k * k * 22 + k * 20 : Math.abs(Math.sin(k * 8)) * 6);
+      ctx.globalAlpha = clamp(3.6 - k, 0, 1); PR.creature(ctx, f.kind, fx, fy, 1, gameTime, f.dir); ctx.globalAlpha = 1;
+      if (Math.random() < 0.5) parts.push({ x: fx + rand(-10, 10), y: fy - rand(5, 30), vx: 0, vy: rand(-10, 10), life: 0.6, max: 0.6, col: '#fff3b0', g: 0, size: 1.6 });
+    }
     drawContextIcon();
     for (const p of parts) {
       ctx.globalAlpha = clamp(p.life / p.max, 0, 1);
@@ -1776,12 +2024,22 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    // снег в зимнем саду
+    if (flakes.length) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const f of flakes) { ctx.globalAlpha = 0.5 + f.s * 0.25; ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
     // виньетка
     const vg = ctx.createRadialGradient(RW / 2, RH / 2, RH * 0.35, RW / 2, RH / 2, RW * 0.62);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, RW, RH);
     if (flash > 0) { ctx.fillStyle = `rgba(255,40,40,${flash * 1.4})`; ctx.fillRect(0, 0, RW, RH); }
     if (flash < 0) { ctx.fillStyle = `rgba(255,255,220,${-flash * 0.6})`; ctx.fillRect(0, 0, RW, RH); }
+    // кино тех лет: смерть — сепия и зерно старой плёнки; вход и выход — ирисовая шторка
+    if (fxMode !== 'off') {
+      if (player.st === 'dead') PR.film(ctx, RW, RH, gameTime, clamp(deathTimer, 0, 1), clamp(deathTimer * 0.8, 0, 1));
+      const hx = player.x - rx * RW, hy = player.y - ry * RH - 40;
+      if (irisT < 0.9) PR.iris(ctx, RW, RH, hx, hy, irisT / 0.9);
+      else if (player.st === 'exit') PR.iris(ctx, RW, RH, hx, hy, 1 - clamp((player.exitK || 0) * 1.05, 0, 1));
+    }
+    if (slowmo > 0) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, RW, 14); ctx.fillRect(0, RH - 14, RW, 14); }
     ctx.restore();
     drawHUD();
     drawHintBox();
@@ -1798,7 +2056,7 @@
       if (e.inv > 0 && e.st !== 'dead' && Math.floor(e.inv * 20) % 2 === 0) return;
       const fight = ['fight', 'fstep', 'strike', 'parry', 'blocked', 'fhurt'].includes(e.st);
       const alpha = e.st === 'exit' ? 1 - (e.exitK || 0) : undefined;
-      drawFigure(e.x, e.y - 5, e.face, e.pose, PAL_HERO, { sword: fight && e.sword, sheath: e.sword && !fight, swipe: e.swipe > 0 ? e.swipe * 0.6 : 0, alpha });
+      drawFigure(e.x, e.y - 5, e.face, e.pose, heroPal(), { sword: fight && e.sword, sheath: e.sword && !fight, swipe: e.swipe > 0 ? e.swipe * 0.6 : 0, alpha, trail: trailCols() });
     } else {
       const alpha = e.alive ? 1 : Math.max(0.35, 1 - e.dying * 0.3);
       if (e.boss && e.alive) {
@@ -1817,6 +2075,7 @@
       }
     }
   }
+  function trailCols() { const t = TRAILS[equip.trail]; if (!t || !t.cols) return null; if (equip.trail !== 'rainbow') return t.cols; const k = Math.floor(gameTime * 8); return t.cols.map((_, i) => t.cols[(i + k) % t.cols.length]); }
   function drawSideBorders() {
     if (OX <= 0) return;
     const th = theme;
@@ -1847,15 +2106,40 @@
     if (player.hp === 1 && Math.sin(gameTime * 10) > 0) gem(hx, hy, 7, true, '#ffffff');
     const tg = player.target && player.target.alive ? player.target : guards.find((g) => g.alive && g.alert);
     if (tg) for (let i = 0; i < tg.maxHp; i++) gem(OX + RW - 12 - i * 13, hy, 6, i < tg.hp, tg.boss ? '#c77dff' : theme.guard);
+    else { PR.coin(ctx, OX + RW - 46, hy, gameTime * 0.5); text(String(wallet), OX + RW - 38, hy + 0.5, 10, '#ffe08a', true, 'left'); }
+    // задание уровня: значок и прогресс
+    if (task) {
+      const [n, tot] = taskProgress(), tx = hx + player.maxHp * 13 + 8;
+      drawTaskIcon(task.type, tx + 6, hy);
+      text(task.complete ? '✓' : `${n}/${tot}`, tx + 19, hy + 0.5, 10, task.complete ? '#7dffb3' : '#fff4d6', true, 'left');
+      let ix = tx + 50;
+      if (player.fruit > 0) { PR.fruit(ctx, ix, hy, 0); text('×' + player.fruit, ix + 6, hy + 0.5, 9, '#ffb3b3', true, 'left'); ix += 26; }
+      if (player.keys > 0) { PR.keyItem(ctx, ix, hy - 2, 0); text('×' + player.keys, ix + 9, hy + 0.5, 9, '#ffe08a', true, 'left'); }
+      ctx.textAlign = 'center';
+    }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (msg) { text(msg.text, OX + RW / 2, hy, 12, '#fff4d6', true); }
     else {
       const m = Math.floor(timeLeft / 60), s = Math.floor(timeLeft % 60);
       const words = `${tr('words')} ${foundWords}/8`;
-      if (timed) text(`${tr('levelNames')[levelIdx]} · ${words} · ${m}:${String(s).padStart(2, '0')}`, OX + RW / 2, hy, 11, timeLeft < 60 ? '#ff8a8a' : '#c9b8e8', false);
-      else text(`${tr('levelNames')[levelIdx]} · ${words}`, OX + RW / 2, hy, 11, '#c9b8e8', false);
+      const nm = player.maxHp > 5 ? '' : `${tr('levelNames')[levelIdx]} · `, cxh = OX + RW * 0.57;
+      if (timed) text(`${nm}${words} · ${m}:${String(s).padStart(2, '0')}`, cxh, hy, 10.5, timeLeft < 60 ? '#ff8a8a' : '#c9b8e8', false);
+      else text(`${nm}${words}`, cxh, hy, 10.5, '#c9b8e8', false);
     }
   }
+  function drawTaskIcon(type, x, y) {
+    ctx.save();
+    if (type === 'coins') PR.coin(ctx, x, y, 0);
+    else if (type === 'fruit') PR.fruit(ctx, x, y, 0);
+    else if (type === 'cages') PR.keyItem(ctx, x, y - 2, 0);
+    else if (type === 'lanterns') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(x, y, 3, 5, 0, 0, Math.PI * 2); ctx.fill(); PR.glowAt(ctx, x, y, 10, 'rgba(255,180,80,0.5)'); }
+    else if (type === 'guards') { ctx.strokeStyle = '#e9eef7'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.stroke(); ctx.strokeStyle = '#ffcf40'; ctx.beginPath(); ctx.moveTo(x - 5, y + 1); ctx.lineTo(x - 1, y + 5); ctx.stroke(); }
+    else { ctx.fillStyle = '#f4e4bc'; ctx.fillRect(x - 5, y - 4, 10, 8); ctx.fillStyle = '#d9c08a'; ctx.fillRect(x - 6, y - 5, 2, 10); ctx.fillRect(x + 4, y - 5, 2, 10); }
+    ctx.restore();
+  }
+  // текст, ужатый по ширине: возвращает итоговую ширину
+  function fitSize(s, size, maxW) { ctx.font = `bold ${size}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`; const w = ctx.measureText(s).width; return w > maxW ? Math.max(7, size * maxW / w) : size; }
+  function fitText(s, x, y, size, col, bold, maxW) { const sz = fitSize(s, size, maxW); text(s, x, y, sz, col, bold); ctx.font = `${bold ? 'bold ' : ''}${sz}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`; return ctx.measureText(s).width; }
   function text(s, x, y, size, col, bold, align) {
     ctx.font = `${bold ? 'bold ' : ''}${size}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`;
     if (align) ctx.textAlign = align;
@@ -1982,21 +2266,55 @@
     const ok = LRN.speak(WD[id][target], target);
     if (!ok && !voiceWarned) { voiceWarned = true; toast = { text: tr('noVoice'), t: 3.5 }; }
   }
+  function phraseText(id, l) { const p = LRN.phraseById(id); return p ? p[l] : ''; }
+  function sayQ(q) {
+    if (!q) return;
+    if (q.phrase) { const ok = LRN.speak(phraseText(q.id, target), target); if (!ok && !voiceWarned) { voiceWarned = true; toast = { text: tr('noVoice'), t: 3.5 }; } }
+    else say(q.id);
+  }
   function levelPool() {
     const lw = LRN.LEVEL_WORDS[levelIdx], seen = LRN.seenIds(target);
     const p = lw.filter((id) => seen.includes(id));
     return p.length ? p : lw;
   }
-  function newQ(pool) {
-    const q = LRN.makeQuestion(target, lang, pool, lastAsked);
+  function newQ(pool, phrases) {
+    const ph = phrases ? LRN.unlockedPhrases(target) : [];
+    const q = ph.length >= 3 && Math.random() < 0.3 ? LRN.makePhraseQuestion(target, lang, ph, lastAsked) : LRN.makeQuestion(target, lang, pool, lastAsked);
     lastAsked = q.id;
-    if (q.dir === 'fromTarget') setTimeout(() => say(q.id), 250);
+    if (q.dir === 'fromTarget') setTimeout(() => sayQ(q), 250);
     return q;
+  }
+  // «Собери фразу»: слова изучаемого языка перемешаны, нажимать по порядку
+  function openBuild(lvl) {
+    const list = LRN.PHRASES[lvl]; if (!list) return;
+    const built = store.get('built', {});
+    let i = list.findIndex((_, k) => !built[target + LRN.phraseId(lvl, k)]); if (i < 0) i = Math.floor(Math.random() * list.length);
+    const ph = list[i], words = ph[target].split(' ');
+    let toks = words.map((w, k) => ({ w, k, used: false }));
+    for (let n = 0; n < 6; n++) { toks = toks.sort(() => Math.random() - 0.5); if (toks.some((t, k) => t.k !== k) || toks.length < 2) break; }
+    overlay = { type: 'build', id: LRN.phraseId(lvl, i), ph, toks, pos: 0, sel: 0, t: 0, wrongT: 0, done: false, mistakes: 0 };
+    SND.play('hint');
+  }
+  function buildPick(i) {
+    const ov = overlay; if (!ov || ov.type !== 'build' || ov.done) return;
+    const tk = ov.toks[i]; if (!tk || tk.used) return;
+    const want = ov.ph[target].split(' ')[ov.pos];
+    if (tk.w === want) {
+      tk.used = true; ov.pos++; SND.play('select');
+      if (ov.pos >= ov.toks.length) {
+        ov.done = true; ov.t = 0; SND.play('correct');
+        const built = store.get('built', {}), k = target + ov.id;
+        ov.reward = built[k] ? 0 : 15; built[k] = 1; store.set('built', built); if (ov.reward) addCoins(ov.reward);
+        LRN.markAnswer(target, ov.id, ov.mistakes === 0);
+        setTimeout(() => sayQ({ phrase: true, id: ov.id }), 200);
+      }
+      const nx = ov.toks.findIndex((t) => !t.used); ov.sel = Math.max(0, nx);
+    } else { ov.wrongT = 0.45; ov.mistakes++; SND.play('wrong'); }
   }
   function openCard(id) { LRN.markSeen(target, id); overlay = { type: 'card', id, t: 0 }; say(id); }
   function openQuiz(kind, extra) {
     overlay = Object.assign({ type: 'quiz', kind, sel: 0, res: null, t: 0, n: 0, correct: 0, total: 0, limit: kind === 'boss' ? 10 : 0 }, extra || {});
-    overlay.q = newQ(kind === 'train' ? overlay.pool : levelPool());
+    overlay.q = newQ(kind === 'train' ? overlay.pool : levelPool(), kind === 'train');
   }
   function openReview(done) { openQuiz('review', { total: 4, done, pool: LRN.LEVEL_WORDS[levelIdx] }); overlay.q = newQ(overlay.pool); }
   function openTraining() {
@@ -2012,7 +2330,7 @@
     LRN.markAnswer(target, ov.q.id, ok);
     ov.res = { ok, picked: i, t: 0 };
     SND.play(ok ? 'correct' : 'wrong');
-    setTimeout(() => say(ov.q.id), 150);
+    setTimeout(() => sayQ(ov.q), 150);
   }
   function resolveQuiz(ov) {
     const ok = ov.res.ok;
@@ -2037,7 +2355,7 @@
       SND.play(ov.stars === 3 ? 'victory' : 'jingle');
       return;
     }
-    ov.q = newQ(ov.pool || levelPool()); ov.sel = 0; ov.res = null; ov.t = 0;
+    ov.q = newQ(ov.pool || levelPool(), ov.kind === 'train'); ov.sel = 0; ov.res = null; ov.t = 0;
   }
   function closeOverlay() {
     const ov = overlay; overlay = null;
@@ -2047,6 +2365,16 @@
   function updateOverlay(dt) {
     const ov = overlay; ov.t += dt;
     const ok = pressed('enter') || pressed('a') || pressed('b');
+    if (ov.type === 'build') {
+      if (ov.wrongT > 0) ov.wrongT -= dt;
+      if (ov.done) { if (ov.t > 0.6 && ok) { overlay = null; showMsg(tr('phrasesNew'), 3.5); } return; }
+      const free = ov.toks.map((t, i) => (t.used ? -1 : i)).filter((i) => i >= 0);
+      let k = free.indexOf(ov.sel); if (k < 0) { ov.sel = free[0]; k = 0; }
+      if (pressed('right') || pressed('down')) ov.sel = free[(k + 1) % free.length];
+      if (pressed('left') || pressed('up')) ov.sel = free[(k + free.length - 1) % free.length];
+      if (ov.t > 0.4 && ok) buildPick(ov.sel);
+      return;
+    }
     if (ov.type === 'card' || ov.type === 'info') {
       if (ov.type === 'card' && pressed('up')) say(ov.id);
       if (ov.t > 0.35 && (ok || pressed('down'))) closeOverlay();
@@ -2078,6 +2406,11 @@
     ctx.strokeStyle = 'rgba(255,230,160,0.7)'; ctx.lineWidth = 1; roundRect(x, y, w, h, 6); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     text(label, x + w / 2, y + h / 2 + 0.5, size || 12, cols[2], true);
+  }
+  function fitTextL(s, x, y, size, col, bold, maxW) { const sz = bold ? fitSize(s, size, maxW) : size; text(s, x, y, sz, col, bold, 'left'); }
+  function speakerIconDraw(x, y) {
+    ctx.fillStyle = '#7de2fc'; ctx.beginPath(); ctx.moveTo(x - 5, y - 2.5); ctx.lineTo(x - 2.5, y - 2.5); ctx.lineTo(x + 1, y - 6); ctx.lineTo(x + 1, y + 6); ctx.lineTo(x - 2.5, y + 2.5); ctx.lineTo(x - 5, y + 2.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#7de2fc'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 1, y, 5, -0.8, 0.8); ctx.stroke();
   }
   function speakerIcon(x, y, act) {
     buttons.push({ x: x - 12, y: y - 12, w: 24, h: 24, act });
@@ -2115,6 +2448,36 @@
       uiButton(cx + 10, 186, 120, 30, tr('next'), closeOverlay, 'gold');
       return;
     }
+    if (ov.type === 'build') {
+      const words = ov.ph[target].split(' ');
+      text(tr('buildTitle'), cx, 42, 14, '#7de2fc', true);
+      fitText(ov.ph[lang], cx, 62, 11, '#c9b8e8', false, pw - 30);
+      // собранная часть фразы
+      ctx.fillStyle = '#f4e4bc'; roundRect(px + 16, 74, pw - 32, 30, 6); ctx.fill();
+      const shown = words.slice(0, ov.pos).join(' ') + (ov.done ? '' : ' …');
+      const sx = ov.wrongT > 0 ? Math.sin(ov.t * 60) * 3 : 0;
+      fitText(shown, cx + sx, 89.5, 15, ov.done ? '#1a7a3a' : '#5a2a06', true, pw - 44);
+      if (ov.done) {
+        uiButton(cx - 130, 118, 120, 28, tr('listen'), () => sayQ({ phrase: true, id: ov.id }), 'sel');
+        uiButton(cx + 10, 118, 120, 28, tr('next'), () => { overlay = null; showMsg(tr('phrasesNew'), 3.5); }, 'gold');
+        text(tr('correct') + (ov.reward ? '  ' + tr('reward')(ov.reward) : ''), cx, 168, 13, '#7dffb3', true);
+        text(tr('phrasesNew'), cx, 190, 9.5, '#c9b8e8', false);
+        return;
+      }
+      text(tr('buildAsk'), cx, 116, 9.5, '#c9b8e8', false);
+      // кнопки-слова с переносом строк
+      ctx.font = 'bold 12px "Trebuchet MS", "Segoe UI", Roboto, sans-serif';
+      let x = px + 16, y = 126; const maxX = px + pw - 16;
+      ov.toks.forEach((tk, i) => {
+        const w = Math.max(40, ctx.measureText(tk.w).width + 18);
+        if (x + w > maxX) { x = px + 16; y += 32; }
+        if (!tk.used) uiButton(x, y, w, 26, tk.w, () => { ov.sel = i; buildPick(i); }, i === ov.sel ? 'sel' : 'dark', 12);
+        else { ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1; roundRect(x, y, w, 26, 6); ctx.stroke(); }
+        x += w + 6;
+        ctx.font = 'bold 12px "Trebuchet MS", "Segoe UI", Roboto, sans-serif';
+      });
+      return;
+    }
     // вопросы
     const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}` };
     text(titles[ov.kind], cx, 42, 13, ov.kind === 'boss' ? '#ff8fd0' : '#7de2fc', true);
@@ -2126,16 +2489,18 @@
     }
     const q = ov.q;
     text(q.dir === 'toTarget' ? tr('askToTarget')(tr('langAdverb')[target]) : tr('askFromTarget'), cx, 62, 11, '#c9b8e8', false);
-    ctx.font = `bold ${q.prompt.length > 12 ? 18 : 22}px "Trebuchet MS", "Segoe UI", Roboto, sans-serif`;
-    const pwid = ctx.measureText(q.prompt).width;
-    text(q.prompt, cx, 86, q.prompt.length > 12 ? 18 : 22, '#ffd23f', true);
-    if (q.dir === 'fromTarget') speakerIcon(cx + pwid / 2 + 18, 86, () => say(q.id));
+    const psz = q.phrase ? 14 : q.prompt.length > 12 ? 18 : 22;
+    const pwid = fitText(q.prompt, cx, 86, psz, '#ffd23f', true, pw - 60);
+    if (q.dir === 'fromTarget') speakerIcon(Math.min(cx + pwid / 2 + 18, px + pw - 14), 86, () => sayQ(q));
     for (let i = 0; i < 3; i++) {
       let style = i === ov.sel && !ov.res ? 'sel' : 'dark';
       if (ov.res) { if (i === q.answer) style = 'ok'; else if (i === ov.res.picked) style = 'bad'; }
-      uiButton(cx - 120, 106 + i * 34, 240, 28, q.labels[i], () => { ov.sel = i; answer(i); }, style, 13);
+      uiButton(cx - 140, 106 + i * 34, 280, 28, q.labels[i], () => { ov.sel = i; answer(i); }, style, fitSize(q.labels[i], 13, 268));
     }
-    if (ov.res) text(ov.res.ok ? tr('correct') : `${tr('wrong')} ${WD[q.id][target]} = ${WD[q.id][lang]}`, cx, 216, 11, ov.res.ok ? '#7dffb3' : '#ff9a9a', true);
+    if (ov.res) {
+      const right = q.phrase ? `${phraseText(q.id, target)} = ${phraseText(q.id, lang)}` : `${WD[q.id][target]} = ${WD[q.id][lang]}`;
+      if (ov.res.ok) text(tr('correct'), cx, 216, 11, '#7dffb3', true); else fitText(`${tr('wrong')} ${right}`, cx, 216, 11, '#ff9a9a', true, pw - 20);
+    }
     if (ov.limit && !ov.res) {
       const k = clamp(1 - ov.t / ov.limit, 0, 1);
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(cx - 120, 222, 240, 4);
@@ -2152,7 +2517,7 @@
     if (scene === 'game' && gameOverState && deathTimer > 0.8) continueAfterDeath();
   }
   function setLang(l) { lang = l; store.set('lang', l); fixTarget(); store.set('target', target); }
-  let pickStart = false, storyStart = false, dictPage = 0;
+  let pickStart = false, storyStart = false, dictPage = 0, dictTab = 0, wardTab = 0, wardSel = 0;
   function startPick(thenPlay) { pickStart = thenPlay; scene = 'pick'; menuSel = 0; }
   function titleMenu() {
     const save = store.get('save', null);
@@ -2161,10 +2526,12 @@
     if (save) items.push({ label: tr('cont'), act: () => continueGame(save) });
     items.push({ label: tr('dictionary'), act: () => { scene = 'dict'; dictPage = 0; } });
     items.push({ label: tr('training'), act: openTraining });
+    items.push({ label: tr('wardrobe'), act: () => { scene = 'wardrobe'; wardTab = 0; wardSel = 0; menuT = 0; } });
     items.push({ label: tr('story'), act: () => { storyStart = false; scene = 'story'; menuT = 0; SND.playTrack('chapter'); } });
     items.push({ label: tr('controls'), act: () => { scene = 'controls'; } });
     items.push({ label: soundOn ? tr('soundOn') : tr('soundOff'), act: toggleSound });
     items.push({ label: I18N[lang].music[musicMode], act: cycleMusic });
+    items.push({ label: I18N[lang].fx[fxMode], act: cycleFx });
     items.push({ label: timed ? tr('timerOn') : tr('timerOff'), act: () => { timed = !timed; store.set('timed', timed); } });
     return items;
   }
@@ -2176,6 +2543,7 @@
     items.push({ label: tr('back'), act: () => { scene = 'title'; } });
     return items;
   }
+  function cycleFx() { fxMode = { film: 'crt', crt: 'off', off: 'film' }[fxMode]; store.set('fx', fxMode); if (fxMode !== 'off') SND.play('projector'); }
   function cycleMusic() { musicMode = { some: 'always', always: 'off', off: 'some' }[musicMode]; store.set('music', musicMode); SND.setMusicMode(musicMode); }
   function toggleSound() { soundOn = !soundOn; store.set('sound', soundOn); SND.setEnabled(soundOn); }
   function newGame() {
@@ -2184,6 +2552,8 @@
     banner.t = 3.2;
   }
   function continueGame(s) {
+    if (!s.v && s.level === 4) s.level = LEVELS.length - 1; // старое сохранение: башня была пятым уровнем
+    s.v = 4;
     if (s.target && s.target !== lang) target = s.target;
     SND.stopMusic(); timeLeft = s.time || TIME_TOTAL; levelStart = s; scene = 'game'; paused = false; lastMinuteShown = -1;
     loadLevel(s.level, s);
@@ -2193,7 +2563,7 @@
     const go = pressed('enter') || pressed('a') || pressed('b');
     if (scene === 'title' || scene === 'pick') {
       menuItems = scene === 'title' ? titleMenu() : pickItems();
-      const rows = scene === 'title' ? Math.ceil(menuItems.length / 2) : menuItems.length;
+      const rows = scene === 'title' ? 4 : menuItems.length;
       if (pressed('down')) { menuSel = (menuSel + 1) % menuItems.length; SND.play('select'); }
       if (pressed('up')) { menuSel = (menuSel + menuItems.length - 1) % menuItems.length; SND.play('select'); }
       if (scene === 'title' && pressed('right')) menuSel = Math.min(menuItems.length - 1, menuSel + rows);
@@ -2202,9 +2572,19 @@
       if (go) { SND.init(); SND.play('select'); const it = menuItems[menuSel]; menuSel = 0; it.act(); }
       if (scene === 'pick' && pressed('pause')) scene = 'title';
     } else if (scene === 'dict') {
-      if (pressed('right')) dictPage = (dictPage + 1) % 5;
-      if (pressed('left')) dictPage = (dictPage + 4) % 5;
+      const np = LEVELS.length;
+      if (pressed('right')) dictPage = (dictPage + 1) % np;
+      if (pressed('left')) dictPage = (dictPage + np - 1) % np;
+      if (pressed('up') || pressed('down')) dictTab = 1 - dictTab;
       if (go || pressed('pause')) scene = 'title';
+    } else if (scene === 'wardrobe') {
+      const list = wardList();
+      if (pressed('right')) { wardTab = (wardTab + 1) % 3; wardSel = 0; }
+      if (pressed('left')) { wardTab = (wardTab + 2) % 3; wardSel = 0; }
+      if (pressed('down')) wardSel = (wardSel + 1) % list.length;
+      if (pressed('up')) wardSel = (wardSel + list.length - 1) % list.length;
+      if (go) wardAct(list[wardSel]);
+      if (pressed('pause')) scene = 'title';
     } else if (scene === 'story' || scene === 'controls') {
       if (go || pressed('pause')) { SND.play('select'); if (scene === 'story' && storyStart) { storyStart = false; newGame(); } else { scene = 'title'; SND.startMusic(); } }
     } else if (scene === 'victory') {
@@ -2218,6 +2598,7 @@
       { label: tr('restartLevel'), act: () => { paused = false; loadLevel(levelStart.level, levelStart); } },
       { label: soundOn ? tr('soundOn') : tr('soundOff'), act: toggleSound },
       { label: I18N[lang].music[musicMode], act: cycleMusic },
+      { label: I18N[lang].fx[fxMode], act: cycleFx },
       { label: tr('mainMenu'), act: () => { paused = false; scene = 'title'; menuSel = 0; SND.startMusic(); } }
     ];
   }
@@ -2285,7 +2666,7 @@
   // ───────────── Сюжетные главы: объёмные 3D-сцены (перспективная проекция, движущаяся камера) ─────────────
   let chapter = null; // { idx, t, done }
   function startChapter(idx, done) {
-    chapter = { idx, t: 0, done }; scene = 'chapter'; menuT = 0; SND.playTrack('chapter');
+    chapter = { idx, t: 0, done }; scene = 'chapter'; menuT = 0; SND.playTrack('chapter'); if (fxMode !== 'off') SND.play('projector');
   }
   function endChapter() { const c = chapter; chapter = null; if (c && c.done) c.done(); }
   const P3 = (cam, x, y, z) => { const dz = z - cam.z; if (dz < 4) return null; const s = cam.f / dz; return { x: VW / 2 + (x - cam.x) * s, y: cam.hy + (y - cam.y) * s, s }; };
@@ -2455,12 +2836,105 @@
       ctx.fillStyle = cg; ctx.fillRect(x - 90, y - 40, 180, 80);
     }
   }
-  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dTower];
+  // 4 — Пальмовый оазис: камера скользит над озером, по берегу идут слоны и верблюды
+  function scene3dOasis(t) {
+    skyGrad('#1e4f9a', '#f2a65a', '#f6d49a');
+    const sx = VW * 0.72; glow(sx, 96, 90, 'rgba(255,200,120,0.55)'); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(sx, 96, 20, 0, Math.PI * 2); ctx.fill();
+    const cam = { x: t * 26, y: -46, z: 0, f: 230, hy: 132 };
+    // дюны вдали
+    for (let l = 0; l < 3; l++) { ctx.fillStyle = ['#d99a5b', '#e7b273', '#f0c68a'][l]; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= VW; x += 12) ctx.lineTo(x, 120 + l * 8 - Math.sin((x + t * (8 + l * 6)) * 0.012 + l) * 10); ctx.lineTo(VW, H); ctx.fill(); }
+    // озеро с отражением солнца
+    const lg = ctx.createLinearGradient(0, 140, 0, H); lg.addColorStop(0, '#2b7fa8'); lg.addColorStop(1, '#0f3e5c');
+    ctx.fillStyle = lg; ctx.fillRect(0, 142, VW, H - 142);
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = `rgba(255,220,150,${0.5 - i * 0.04})`; ctx.fillRect(sx - 30 + Math.sin(t * 2 + i) * 6, 146 + i * 6, 60 - i * 5, 1.5); }
+    // пальмы и звери по берегам — в перспективе
+    const objs = [];
+    for (let i = -6; i < 40; i++) for (const side of [-1, 1]) objs.push({ x: i * 60 + hash(i, side + 5) * 30, z: side < 0 ? 150 + hash(i, 2) * 40 : 330 + hash(i, 3) * 60, kind: hash(i, side + 9) < 0.18 ? 'el' : hash(i, side + 7) < 0.3 ? 'cam' : 'palm', seed: i * 7 + side });
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) {
+      const walk = o.kind === 'palm' ? 0 : t * 10;
+      const p = P3(cam, o.x + walk, 0, o.z); if (!p || p.x < -80 || p.x > VW + 80) continue;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.3, p.s * 1.3);
+      if (o.kind === 'palm') PR.palm(ctx, 0, 0, 70, o.seed, t, false);
+      else if (o.kind === 'el') PR.elephant(ctx, 0, 0, t, 1, o.seed);
+      else PR.camel(ctx, 0, 0, t + o.seed, 1);
+      ctx.restore();
+    }
+    // птицы
+    ctx.strokeStyle = 'rgba(40,20,10,0.6)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 7; i++) { const bx = ((i * 70 + t * 30) % (VW + 40)) - 20, by = 40 + hash(i, 4) * 40 + Math.sin(t * 2 + i) * 4, w = Math.sin(t * 8 + i) * 3; ctx.beginPath(); ctx.moveTo(bx - 5, by - w); ctx.lineTo(bx, by); ctx.lineTo(bx + 5, by - w); ctx.stroke(); }
+  }
+  // 5 — Царский зверинец: камера идёт по мраморной галерее, по сторонам золотые клетки
+  function scene3dZoo(t) {
+    skyGrad('#1d0f3a', '#5a2a6e', '#f08a5d');
+    const cam = { x: Math.sin(t * 0.3) * 8, y: -58, z: t * 38, f: 230, hy: 128 };
+    const sp = 80, base = Math.floor(cam.z / sp) * sp;
+    glow(VW / 2, cam.hy - 20, 150, 'rgba(255,190,120,0.35)');
+    for (let k = 16; k >= 0; k--) {
+      const z0 = base + k * sp, z1 = z0 + sp, fade = clamp(1 - k / 16, 0, 1);
+      quad(P3(cam, -160, 0, z0), P3(cam, 160, 0, z0), P3(cam, 160, 0, z1), P3(cam, -160, 0, z1), shade((k + Math.floor(z0 / sp)) % 2 ? '#d9c6e6' : '#b89ac8', -0.6 + fade * 0.5));
+      for (const side of [-1, 1]) {
+        const a = P3(cam, side * 160, 0, z0), b = P3(cam, side * 160, -200, z0), c = P3(cam, side * 160, -200, z1), d = P3(cam, side * 160, 0, z1);
+        quad(a, b, c, d, shade('#7a5a96', -0.6 + fade * 0.4));
+        // колонна и клетка
+        const col = P3(cam, side * 150, 0, z0), colT = P3(cam, side * 150, -170, z0);
+        if (col && colT) { ctx.fillStyle = shade('#f3e6f7', -0.5 + fade * 0.4); ctx.fillRect(col.x - 6 * col.s, colT.y, 12 * col.s, col.y - colT.y); }
+        const cg = P3(cam, side * 105, 0, z0 + sp / 2);
+        if (cg && cg.s > 0.12) {
+          ctx.save(); ctx.translate(cg.x, cg.y); ctx.scale(cg.s * 1.6, cg.s * 1.6); ctx.globalAlpha = 0.4 + fade * 0.6;
+          PR.cage(ctx, 0, 0, CREATURES[Math.abs(Math.floor(z0 / sp) + (side > 0 ? 1 : 0)) % 4], t, false);
+          ctx.restore(); ctx.globalAlpha = 1;
+          glow(cg.x, cg.y - 40 * cg.s, 30 * cg.s, 'rgba(255,210,100,0.25)');
+        }
+      }
+    }
+    // лепестки роз в воздухе
+    for (let i = 0; i < 40; i++) {
+      const life = (t * 0.2 + hash(i, 6)) % 1, x = (hash(i, 7) - 0.5) * 260 + Math.sin(t + i) * 20, y = -200 + life * 200, z = cam.z + 40 + hash(7, i) * 300;
+      const p = P3(cam, x, y, z); if (!p) continue;
+      ctx.fillStyle = `rgba(255,${90 + (i % 3) * 40},${140},${0.8 - life * 0.5})`; ctx.fillRect(p.x, p.y, 2.2 * p.s + 0.6, 1.4 * p.s + 0.6);
+    }
+  }
+  // 6 — Зимний царский сад: снегопад в 3D, ели, замёрзший пруд, северное сияние
+  function scene3dWinter(t) {
+    skyGrad('#030b22', '#173263', '#7a9bd0'); stars(t, 70, 13);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let b = 0; b < 3; b++) {
+      const ag = ctx.createLinearGradient(0, 20, 0, 110); ag.addColorStop(0, 'rgba(0,0,0,0)'); ag.addColorStop(0.5, ['rgba(80,255,180,0.22)', 'rgba(120,180,255,0.18)', 'rgba(200,120,255,0.14)'][b]); ag.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.moveTo(0, 30 + b * 10);
+      for (let x = 0; x <= VW; x += 12) ctx.lineTo(x, 30 + b * 12 + Math.sin(x * 0.02 + t * 0.6 + b) * 16);
+      for (let x = VW; x >= 0; x -= 12) ctx.lineTo(x, 90 + b * 12 + Math.sin(x * 0.02 + t * 0.6 + b) * 16);
+      ctx.fill();
+    }
+    ctx.restore();
+    const cam = { x: Math.sin(t * 0.25) * 40, y: -50, z: t * 30, f: 230, hy: 140 };
+    ctx.fillStyle = '#dfe9f8'; ctx.fillRect(0, 140, VW, H - 140);
+    const pg = ctx.createLinearGradient(0, 150, 0, 210); pg.addColorStop(0, '#9cc4ec'); pg.addColorStop(1, '#5b84b8');
+    ctx.fillStyle = pg; ctx.beginPath(); ctx.ellipse(VW / 2, 190, 170, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(VW / 2 - 120 + i * 40, 178 + (i % 2) * 8); ctx.lineTo(VW / 2 - 90 + i * 40, 186 + (i % 3) * 5); ctx.stroke(); }
+    const trees = [];
+    for (let i = -8; i < 12; i++) for (const z of [0, 140, 280]) { const z0 = z + hash(z, i) * 60; trees.push({ x: i * 55 + hash(i, z) * 30, z: cam.z + 90 + (((z0 - cam.z) % 420) + 420) % 420, h: 70 + hash(i, z + 1) * 40, seed: i + z }); }
+    trees.sort((a, b) => b.z - a.z);
+    for (const tr0 of trees) {
+      const p = P3(cam, tr0.x, 0, tr0.z); if (!p || p.x < -60 || p.x > VW + 60) continue;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.2, p.s * 1.2); PR.fir(ctx, 0, 0, tr0.h, tr0.seed, t); ctx.restore();
+    }
+    // ледяные фонари вдоль дорожки
+    for (let k = 0; k < 8; k++) { const p = P3(cam, (k % 2 ? 1 : -1) * 60, 0, Math.floor(cam.z / 90) * 90 + k * 90 + 60); if (!p) continue; ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.4, p.s * 1.4); PR.lantern(ctx, 0, 0, true, t, 'ice'); ctx.restore(); }
+    // снег летит на камеру
+    for (let i = 0; i < 140; i++) {
+      const x = (hash(i, 1) - 0.5) * 500 + Math.sin(t * 0.7 + i) * 12, y = -((hash(i, 2) * 220 + t * 30 * (0.6 + hash(i, 3))) % 220), z = cam.z + 10 + hash(3, i) * 300;
+      const p = P3(cam, x + cam.x, y, z); if (!p) continue;
+      ctx.fillStyle = `rgba(255,255,255,${0.4 + p.s * 0.6})`; ctx.beginPath(); ctx.arc(p.x, p.y, Math.min(3, 0.6 + p.s * 1.6), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dOasis, scene3dZoo, scene3dWinter, scene3dTower];
   function renderChapter() {
     ctx.setTransform(K, 0, 0, K, 0, 0); buttons.length = 0;
     const c = chapter; if (!c) return;
     SCENES3D[c.idx](menuT);
     const ch = I18N[lang].chapters[c.idx];
+    if (fxMode !== 'off') PR.film(ctx, VW, H, menuT, 1, 0.5);
     // киношные полосы и текст
     ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, VW, 18);
     const g = ctx.createLinearGradient(0, H - 112, 0, H); g.addColorStop(0, 'rgba(5,3,12,0)'); g.addColorStop(0.3, 'rgba(5,3,12,0.82)'); g.addColorStop(1, 'rgba(5,3,12,0.95)');
@@ -2471,6 +2945,13 @@
     ch.lines.forEach((l, i) => { ctx.globalAlpha = clamp((menuT - 0.6 - i * 0.7) * 2, 0, 1); text(l, VW / 2, H - 72 + i * 13, 10.5, '#f4ead2', false); });
     ctx.globalAlpha = 1;
     if (menuT > 1) { menuSel = 0; drawButtonList([{ label: I18N[lang].chapterNext, act: endChapter }], VW - 70, H - 20, 100, 20, 0); }
+    // титр немого кино в начале главы
+    if (fxMode !== 'off' && menuT < 1.6) {
+      const k = menuT < 1.1 ? 1 : 1 - (menuT - 1.1) / 0.5;
+      PR.intertitle(ctx, VW, H, k);
+      ctx.globalAlpha = k; text(ch.title, VW / 2, H / 2, 16, '#e9d8b0', true); ctx.globalAlpha = 1;
+      PR.film(ctx, VW, H, menuT, 1, 0.8);
+    }
   }
   function renderTitle() {
     ctx.setTransform(K, 0, 0, K, 0, 0);
@@ -2484,7 +2965,8 @@
     ctx.fillStyle = tg; ctx.fillText(tr('title'), cx, 38);
     text(tr('subtitle'), cx, 62, 12, '#7de2fc', true);
     // герой на титуле
-    drawFigure(cx - 150, 236, 1, sampleAnim('idle', menuT), PAL_HERO, { sheath: true });
+    drawFigure(cx - 190, 236, 1, sampleAnim('idle', menuT), heroPal(), { sheath: true });
+    drawPetPreview(cx - 190, 236, menuT);
     // изучаемый язык
     const chip = `${tr('learning')}: ${LRN.NATIVE[target]} · ${tr('change')} ▸`;
     ctx.font = 'bold 10px "Trebuchet MS", Roboto, sans-serif';
@@ -2493,16 +2975,17 @@
     ctx.fillStyle = 'rgba(46,196,182,0.85)'; roundRect(cx - cw / 2, 72, cw, 18, 9); ctx.fill();
     text(chip, cx, 81.5, 10, '#06201c', true);
     menuItems = titleMenu();
-    const rows = Math.ceil(menuItems.length / 2);
+    const rows = 4, w = 142, h = 24;
     menuItems.forEach((it, i) => {
-      const col = i < rows ? 0 : 1, row = i % rows, w = 150, h = 24;
-      const x = col ? cx + 6 : cx - 6 - w, y = 98 + row * 30, sel = i === menuSel;
-      uiButton(x, y, w, h, it.label, it.act, sel ? 'gold' : 'dark', it.label.length > 17 ? 10 : 11.5);
+      const col = Math.floor(i / rows), row = i % rows;
+      const x = cx - (w * 1.5 + 6) + col * (w + 6), y = 98 + row * 30, sel = i === menuSel;
+      uiButton(x, y, w, h, it.label, it.act, sel ? 'gold' : 'dark', fitSize(it.label, 11, w - 10));
     });
     drawLangChips(8);
+    PR.coin(ctx, 20, 16, menuT); text(String(wallet), 30, 16.5, 11, '#ffe08a', true, 'left');
     const st = LRN.stars(target).reduce((a, b) => a + (b || 0), 0);
-    text(`${tr('learnedWords')(LRN.learnedCount(target))} · ★ ${st}/15`, VW - 12, H - 9, 8.5, 'rgba(255,255,255,0.65)', false, 'right');
-    text('v3.1', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
+    text(`${tr('learnedWords')(LRN.learnedCount(target))} · ★ ${st}/${LEVELS.length * 3}`, VW - 12, H - 9, 8.5, 'rgba(255,255,255,0.65)', false, 'right');
+    text('v4.0', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
   }
   function renderTextScreen(lines, title) {
     ctx.setTransform(K, 0, 0, K, 0, 0);
@@ -2546,12 +3029,24 @@
     ctx.fillStyle = 'rgba(8,4,20,0.85)'; roundRect(16, 10, VW - 32, H - 20, 10); ctx.fill();
     ctx.strokeStyle = 'rgba(255,210,63,0.6)'; roundRect(16, 10, VW - 32, H - 20, 10); ctx.stroke();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const cx = VW / 2, pg = dictPage, ids = LRN.LEVEL_WORDS[pg];
+    const cx = VW / 2, pg = dictPage, ids = LRN.LEVEL_WORDS[pg], np = LEVELS.length;
     text(`${tr('dictionary')} · ${LRN.NATIVE[target]}`, cx, 26, 14, '#ffd23f', true);
-    text(`${pg + 1}/5 · ${LRN.TOPICS[pg][lang]} · ${tr('levelNames')[pg]}`, cx, 44, 10.5, '#7de2fc', true);
+    text(`${pg + 1}/${np} · ${LRN.TOPICS[pg][lang]} · ${tr('levelNames')[pg]}`, cx, 44, 10.5, '#7de2fc', true);
     const st = LRN.stars(target)[pg] || 0;
     for (let i = 0; i < 3; i++) starShape(cx - 14 + i * 14, 58, 5, i < st);
-    ids.forEach((id, i) => {
+    // вкладки «Слова» / «Фразы»
+    [tr('tabWords'), tr('tabPhrases')].forEach((lab, i) => uiButton(i ? VW - 112 : 30, 18, 82, 18, lab, () => { dictTab = i; }, dictTab === i ? 'gold' : 'dark', 9.5));
+    if (dictTab === 1) {
+      LRN.PHRASES[pg].forEach((ph, i) => {
+        const x = cx - 186, y = 70 + i * 38, w = 372, h = 34, open = LRN.phraseUnlocked(target, pg, i);
+        ctx.fillStyle = open ? 'rgba(46,196,182,0.14)' : 'rgba(255,255,255,0.05)'; roundRect(x, y, w, h, 6); ctx.fill();
+        if (!open) { text(tr('lockedPhrase'), cx, y + h / 2, 10.5, 'rgba(255,255,255,0.35)', true); return; }
+        buttons.push({ x, y, w, h, act: () => sayQ({ phrase: true, id: LRN.phraseId(pg, i) }) });
+        ctx.textAlign = 'left'; fitTextL(ph[target], x + 10, y + 12, 12, '#ffd23f', true, w - 40);
+        fitTextL(ph[lang], x + 10, y + 26, 9.5, '#f4ead2', false, w - 40);
+        ctx.textAlign = 'center'; speakerIconDraw(x + w - 16, y + h / 2);
+      });
+    } else ids.forEach((id, i) => {
       const col = i % 2, row = Math.floor(i / 2), w = 180, h = 34;
       const x = col ? cx + 6 : cx - 6 - w, y = 70 + row * 38, m = LRN.mastery(target, id);
       ctx.fillStyle = m >= 0 ? 'rgba(46,196,182,0.14)' : 'rgba(255,255,255,0.05)'; roundRect(x, y, w, h, 6); ctx.fill();
@@ -2562,10 +3057,66 @@
       for (let k = 0; k < 3; k++) gem(x + w - 34 + k * 10, y + h / 2, 4, k < m, '#7dffb3');
       ctx.textAlign = 'center';
     });
-    uiButton(24, H / 2 - 16, 26, 32, '◀', () => { dictPage = (dictPage + 4) % 5; }, 'dark', 12);
-    uiButton(VW - 50, H / 2 - 16, 26, 32, '▶', () => { dictPage = (dictPage + 1) % 5; }, 'dark', 12);
+    uiButton(24, H / 2 - 16, 26, 32, '◀', () => { dictPage = (dictPage + np - 1) % np; }, 'dark', 12);
+    uiButton(VW - 50, H / 2 - 16, 26, 32, '▶', () => { dictPage = (dictPage + 1) % np; }, 'dark', 12);
     text(`${tr('learnedWords')(LRN.learnedCount(target))} · ${tr('tapToHear')}`, cx, 228, 9, '#c9b8e8', false);
     uiButton(cx - 50, 238, 100, 20, tr('back'), () => { scene = 'title'; }, 'gold', 10);
+  }
+  // ───────────── Гардероб ─────────────
+  function wardList() {
+    if (wardTab === 0) return Object.keys(SKINS).map((id) => ({ cat: 'skin', id, price: SKINS[id].price, name: I18N[lang].skinNames[id] }));
+    if (wardTab === 1) return Object.keys(TRAILS).map((id) => ({ cat: 'trail', id, price: TRAILS[id].price, name: I18N[lang].trailNames[id] }));
+    return Object.keys(PETS).map((id) => ({ cat: 'pet', id, price: PETS[id].price, name: I18N[lang].petNames[id === 'nopet' ? 'none' : id] }));
+  }
+  function wardAct(it) {
+    if (!it) return;
+    if (!owned.has(it.id)) {
+      if (wallet < it.price) { toast = { text: tr('notEnough'), t: 2 }; SND.play('wrong'); return; }
+      addCoins(-it.price); owned.add(it.id); store.set('owned', [...owned]); SND.play('buy');
+    }
+    equip[it.cat] = it.id; store.set('equip', equip); pet = null;
+  }
+  function drawPetPreview(x, fy, t) {
+    if (equip.pet === 'eagle') PR.eagle(ctx, x - 20, fy - 84 + Math.sin(t * 2) * 4, t, 1);
+    else if (equip.pet === 'monkey') PR.monkey(ctx, x - 28, fy - 16 - Math.abs(Math.sin(t * 3)) * 3, t, 1, 1, 0.7);
+  }
+  function renderWardrobe() {
+    ctx.setTransform(K, 0, 0, K, 0, 0); buttons.length = 0;
+    drawSkyScene(menuT, false);
+    ctx.fillStyle = 'rgba(8,4,20,0.85)'; roundRect(16, 10, VW - 32, H - 20, 10); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,210,63,0.6)'; ctx.lineWidth = 1; roundRect(16, 10, VW - 32, H - 20, 10); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    text(tr('wardrobe'), VW / 2, 26, 15, '#ffd23f', true);
+    PR.coin(ctx, VW - 70, 26, menuT); text(String(wallet), VW - 60, 26.5, 12, '#ffe08a', true, 'left');
+    // витрина: герой с выбранным нарядом машет мечом
+    const px = 96, fy = 214;
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; roundRect(30, 44, 132, 196, 10); ctx.fill();
+    const sw = (menuT % 2.2) / 2.2, swipe = sw > 0.7 ? (1 - sw) * 3 : 0;
+    const list = wardList(), it = list[wardSel] || list[0];
+    const pv = it && it.cat === 'skin' ? it.id : equip.skin;
+    const trSave = equip.trail; if (it && it.cat === 'trail') equip.trail = it.id;
+    drawFigure(px, fy, 1, sampleAnim(swipe > 0 ? 'idle' : 'idle', menuT), heroPal(pv), { sword: true, swipe: swipe * 0.9, trail: trailCols() });
+    equip.trail = trSave;
+    const petSave = equip.pet; if (it && it.cat === 'pet') equip.pet = it.id; drawPetPreview(px, fy, menuT); equip.pet = petSave;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(px, fy + 2, 26, 5, 0, 0, Math.PI * 2); ctx.fill();
+    // вкладки и список
+    I18N[lang].wardTabs.forEach((lab, i) => uiButton(180 + i * 92, 44, 86, 22, lab, () => { wardTab = i; wardSel = 0; }, wardTab === i ? 'gold' : 'dark', fitSize(lab, 10.5, 78)));
+    list.forEach((o, i) => {
+      const col = i % 2, row = Math.floor(i / 2), w = 134, h = 40, x = 180 + col * 142, y = 74 + row * 46;
+      const isEq = equip[o.cat] === o.id, has = owned.has(o.id) || o.price === 0;
+      const sel = i === wardSel;
+      buttons.push({ x, y, w, h, act: () => { wardSel = i; wardAct(o); } });
+      ctx.fillStyle = sel ? 'rgba(125,226,252,0.25)' : 'rgba(255,255,255,0.06)'; roundRect(x, y, w, h, 7); ctx.fill();
+      ctx.strokeStyle = isEq ? '#7dffb3' : sel ? '#7de2fc' : 'rgba(255,210,63,0.35)'; ctx.lineWidth = isEq ? 1.6 : 1; roundRect(x, y, w, h, 7); ctx.stroke();
+      fitTextL(o.name, x + 10, y + 13, 11.5, '#fff4d6', true, w - 20);
+      if (isEq) text(tr('equipped'), x + 10, y + 29, 9.5, '#7dffb3', true, 'left');
+      else if (has) text(tr('equip'), x + 10, y + 29, 9.5, '#7de2fc', true, 'left');
+      else { PR.coin(ctx, x + 15, y + 29, 0); text(`${o.price} · ${tr('buy')}`, x + 23, y + 29.5, 9.5, wallet >= o.price ? '#ffe08a' : '#ff9a9a', true, 'left'); }
+      if (o.cat === 'skin') { const pl = heroPal(o.id); ctx.fillStyle = pl.coat; ctx.beginPath(); ctx.arc(x + w - 16, y + 20, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = pl.trim; ctx.fillRect(x + w - 23, y + 19, 14, 2); }
+      if (o.cat === 'trail' && TRAILS[o.id].cols) TRAILS[o.id].cols.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(x + w - 26 + k * 4, y + 14, 3, 12); });
+      ctx.textAlign = 'center';
+    });
+    uiButton(VW / 2 - 50, H - 34, 100, 20, tr('back'), () => { scene = 'title'; }, 'gold', 10);
   }
   function renderTrain() {
     ctx.setTransform(K, 0, 0, K, 0, 0);
@@ -2582,7 +3133,8 @@
     const m = Math.floor(timeLeft / 60), s = String(Math.floor(timeLeft % 60)).padStart(2, '0');
     const st = LRN.stars(target).reduce((a, b) => a + (b || 0), 0);
     text(timed ? tr('timeLeftFinal')(m, s) : `${tr('learnedWords')(LRN.learnedCount(target))} · ${tr('starsTotal')(st)}`, VW / 2, 142, 12, '#ffe08a', true);
-    drawFigure(VW / 2, 236, 1, sampleAnim('idle', menuT), PAL_HERO, { sheath: true });
+    drawFigure(VW / 2, 236, 1, sampleAnim('idle', menuT), heroPal(), { sheath: true });
+    drawPetPreview(VW / 2, 236, menuT);
     if (Math.random() < 0.2) spark(rand(0, VW), rand(0, 120), 6, ['#ffd23f', '#ff5d8f', '#7de2fc'][Math.floor(Math.random() * 3)], 80, 1.2, 60);
     for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.life -= 1 / 60; if (p.life <= 0) { parts.splice(i, 1); continue; } p.vy += p.g / 60; p.x += p.vx / 60; p.y += p.vy / 60; ctx.globalAlpha = p.life / p.max; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 2, 2); }
     ctx.globalAlpha = 1;
@@ -2602,7 +3154,8 @@
     ctx.fillStyle = 'rgba(5,3,10,0.7)'; ctx.fillRect(0, 0, VW, H);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     text(tr('paused'), VW / 2, 34, 20, '#ffd23f', true);
-    drawButtonList(pauseItems(), VW / 2, 60, 200, 24, 8);
+    drawButtonList(pauseItems(), VW / 2, 56, 200, 24, 6);
+    PR.coin(ctx, 20, 18, menuT); text(String(wallet), 30, 18.5, 11, '#ffe08a', true, 'left');
     drawLangChips(8);
   }
 
@@ -2622,12 +3175,14 @@
     if (scene === 'game') renderGame();
     else if (scene === 'pick') renderPick();
     else if (scene === 'dict') renderDict();
+    else if (scene === 'wardrobe') renderWardrobe();
     else if (scene === 'train') renderTrain();
     else if (scene === 'title') renderTitle();
     else if (scene === 'story') renderStory();
     else if (scene === 'chapter') renderChapter();
     else if (scene === 'controls') renderTextScreen(tr('controlsText'), tr('controls'));
     else if (scene === 'victory') renderVictory();
+    if (fxMode === 'crt' && (scene === 'game' || scene === 'chapter')) { ctx.setTransform(K, 0, 0, K, 0, 0); PR.crt(ctx, VW, H, gameTime + menuT); }
     if (toast) {
       toast.t -= 1 / 60; if (toast.t <= 0) toast = null;
       else { ctx.setTransform(K, 0, 0, K, 0, 0); ctx.fillStyle = 'rgba(10,5,20,0.85)'; roundRect(VW / 2 - 170, 4, 340, 20, 8); ctx.fill(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; text(toast.text, VW / 2, 14.5, 9.5, '#ffd8a8', true); }
@@ -2644,7 +3199,9 @@
   window.AQ_DEBUG = {
     get state() { return { scene, levelIdx, player, guards, timeLeft, gameOverState, curRoom }; },
     newGame, loadLevel: (i) => loadLevel(i, { maxHp: 3, sword: true }), setLang, keys: kb,
-    get overlay() { return overlay; }, answer, runes: () => [...runes.values()].map((r) => ({ c: r.c, open: +r.open.toFixed(2), solved: r.solved })), setTarget: (t) => { target = t; }, openTraining, scene: (s) => { scene = s; menuT = 0; }, chapter: (i) => startChapter(i, () => { scene = 'game'; loadLevel(i, { maxHp: 3, sword: true }); }), get track() { return SND.track; }, showGoalHint
+    get overlay() { return overlay; }, answer, runes: () => [...runes.values()].map((r) => ({ c: r.c, open: +r.open.toFixed(2), solved: r.solved })), setTarget: (t) => { target = t; }, openTraining, scene: (s) => { scene = s; menuT = 0; }, chapter: (i) => startChapter(i, () => { scene = 'game'; loadLevel(i, { maxHp: 3, sword: true }); }), get track() { return SND.track; }, showGoalHint,
+    get coins() { return wallet; }, addCoins, get task() { return task && { type: task.type, complete: task.complete, progress: taskProgress() }; }, openBuild, buildPick, setFx: (m) => { fxMode = m; },
+    get equip() { return equip; }, wardAct: (cat, id) => wardAct({ cat, id, price: (cat === 'skin' ? SKINS : cat === 'trail' ? TRAILS : PETS)[id].price }), irisT: () => irisT, setGameTime: (t) => { gameTime = t; }
   };
 
   window.addEventListener('resize', resize);
