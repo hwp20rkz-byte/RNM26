@@ -1,0 +1,80 @@
+/* Дизайн-токены. Только HSL, шкала отступов 8pt, 2 шрифта (системный sans + mono). */
+:root {
+  color-scheme: light;
+
+  /* Бренд: primary / accent / neutral + тональные варианты */
+  --primary-h: 222; --primary-s: 58%;
+  --primary: hsl(var(--primary-h) var(--primary-s) 32%);
+  --primary-strong: hsl(var(--primary-h) var(--primary-s) 24%);
+  --primary-soft: hsl(var(--primary-h) 70% 95%);
+  --accent: hsl(32 92% 46%);
+  --accent-soft: hsl(32 92% 94%);
+  --neutral-0: hsl(220 20% 99%);
+  --neutral-50: hsl(220 18% 96%);
+  --neutral-100: hsl(220 16% 92%);
+  --neutral-200: hsl(220 14% 85%);
+  --neutral-400: hsl(220 10% 62%);
+  --neutral-600: hsl(220 12% 40%);
+  --neutral-800: hsl(222 22% 18%);
+  --neutral-900: hsl(222 28% 12%);
+
+  /* Статусы — только для статуса, всегда с иконкой и подписью */
+  --good: hsl(134 61% 30%);
+  --good-soft: hsl(134 50% 93%);
+  --warning: hsl(36 100% 32%);
+  --warning-soft: hsl(42 100% 92%);
+  --critical: hsl(358 70% 44%);
+  --critical-soft: hsl(358 80% 95%);
+
+  /* Серии графиков: проверенный категориальный порядок (dataviz), фиксированные слоты */
+  --series-1: hsl(212 75% 51%);
+  --series-2: hsl(20 90% 57%);
+  --series-3: hsl(168 100% 36%);
+  --series-4: hsl(41 100% 47%);
+  --series-5: hsl(336 77% 72%);
+  --series-6: hsl(252 72% 59%);
+  --series-7: hsl(130 100% 27%);
+
+  --surface: var(--neutral-0);
+  --surface-sunken: var(--neutral-50);
+  --text: var(--neutral-900);
+  --text-muted: var(--neutral-600);
+  --border: var(--neutral-200);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, "Roboto Mono", "SFMono-Regular", Menlo, monospace;
+
+  /* 5 размеров шрифта */
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+
+  /* 8pt */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --tap: 44px;
+  --shadow: 0 1px 2px hsl(222 30% 20% / 0.08), 0 4px 16px hsl(222 30% 20% / 0.06);
+  --dur: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

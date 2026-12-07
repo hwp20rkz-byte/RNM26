@@ -1,0 +1,80 @@
+name: Kaspi Analyzer Android
+
+on:
+  push:
+    paths:
+      - "kaspi-analyzer/**"
+      - ".github/workflows/kaspi-analyzer-android.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kaspi-analyzer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: kaspi-analyzer
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kaspi-analyzer/package-lock.json
+
+      - run: npm ci
+      - name: Unit tests (расчёты и парсер Kaspi)
+        run: npm test
+      - name: Build web app
+        run: npm run build
+      - name: Sync Capacitor Android
+        run: npx cap sync android
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Один и тот же debug-ключ между сборками — чтобы новая версия ставилась поверх старой
+      - name: Restore debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kaspi-analyzer-debug-keystore-v1
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        working-directory: kaspi-analyzer/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/kaspi-analyzer-${GITHUB_SHA::7}.apk"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaspi-analyzer-apk
+          path: kaspi-analyzer/out/*.apk
+          retention-days: 30
+
+      - name: Publish pre-release with APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="kaspi-analyzer-${GITHUB_REF_NAME//\//-}"
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" out/*.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Kaspi Анализатор (${GITHUB_SHA::7})" \
+            --notes "APK для Android 7+. Установка: скачать на телефон → открыть → разрешить установку из этого источника. Ветка ${GITHUB_REF_NAME}."
