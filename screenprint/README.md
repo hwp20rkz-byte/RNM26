@@ -8,6 +8,7 @@
 - Параметрическая модель станка (S/M/L/XL), расчёт пружин, спецификация с поисковыми строками: `src/domain/press`.
 - Раскрой фанеры SVG/DXF и спецификация CSV для типоразмера M: `docs/cut`, `docs/bom-press-M.csv`.
 - Бизнес-план с интерактивной финансовой моделью на 24 месяца: страница `/plan`, расчёт `src/domain/business/plan.ts` с тестами.
+- Каталог закупки для старта печати (футболки, шоперы до 60×40) по скриншотам Pinduoduo: `docs/catalog/catalog-ru.pdf|docx`, китайская версия `catalog-zh.pdf|docx`, генератор `scripts/catalog_build.py`.
 - Схема данных CRM/MES и конфигураций станков: `prisma/schema.prisma`.
 - Каркас приложения Next.js + React Three Fiber + Prisma: `src/app` (статический экспорт; CRM с базой данных потребует серверного хостинга на этапе 5).
 
