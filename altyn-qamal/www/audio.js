@@ -186,9 +186,26 @@ window.AQ_Audio = (function () {
     return NOTE(tr.root + sc[i] + 12 * (o + (oct || 0)));
   }
   let cur = null, curName = null, step = 0, nextT = 0, timer = null, pending = null;
+  // Режим музыки: 'some' — на уровнях мелодия звучит ~40 с, затем ~75 с тишины; 'always'; 'off'
+  let musicMode = 'some', inter = false, segEnd = 0, restEnd = 0, resting = false, baseVol = 0.34;
+  const PLAY_S = 40, REST_S = 75;
   function schedule() {
     if (!ac || !cur) return;
     const sp = 60 / cur.bpm / 2;
+    if (inter) {
+      if (!resting && nextT > segEnd) {
+        resting = true; restEnd = ac.currentTime + REST_S;
+        musicGain.gain.cancelScheduledValues(ac.currentTime);
+        musicGain.gain.setValueAtTime(musicGain.gain.value, ac.currentTime);
+        musicGain.gain.linearRampToValueAtTime(0.0001, ac.currentTime + 3);
+      }
+      if (resting) {
+        if (ac.currentTime < restEnd) return;
+        resting = false; step = 0; nextT = ac.currentTime + 0.1; segEnd = ac.currentTime + PLAY_S;
+        musicGain.gain.cancelScheduledValues(ac.currentTime);
+        musicGain.gain.setValueAtTime(0.0001, ac.currentTime); musicGain.gain.linearRampToValueAtTime(baseVol, ac.currentTime + 2);
+      }
+    }
     while (nextT < ac.currentTime + 0.25) {
       for (const p of cur.parts) {
         const tok = p.ev[step % p.ev.length];
@@ -209,16 +226,24 @@ window.AQ_Audio = (function () {
   function playTrack(name) {
     if (!TRACKS[name]) return;
     if (!ac) { pending = name; return; }
-    if (curName === name && timer) return;
+    if (curName === name && (timer || musicMode === 'off')) return;
     stopMusic();
-    cur = TRACKS[name]; curName = name; step = 0; nextT = ac.currentTime + 0.12;
+    curName = name;
+    if (musicMode === 'off') return;
+    cur = TRACKS[name]; step = 0; nextT = ac.currentTime + 0.12;
+    baseVol = name === 'title' || name === 'chapter' || name === 'victory' ? 0.5 : 0.34;
+    inter = musicMode === 'some' && /^l\d$/.test(name); resting = false; segEnd = ac.currentTime + PLAY_S;
     musicGain.gain.cancelScheduledValues(ac.currentTime);
-    musicGain.gain.setValueAtTime(name === 'title' || name === 'chapter' || name === 'victory' ? 0.5 : 0.34, ac.currentTime);
+    musicGain.gain.setValueAtTime(baseVol, ac.currentTime);
     timer = setInterval(schedule, 40); schedule();
   }
   function stopMusic() {
     if (timer) clearInterval(timer);
-    timer = null; cur = null; curName = null; pending = null;
+    timer = null; cur = null; curName = null; pending = null; resting = false;
+  }
+  function setMusicMode(m) {
+    musicMode = m; const name = curName || pending;
+    stopMusic(); if (name) playTrack(name);
   }
 
   const sfx = {
@@ -253,7 +278,8 @@ window.AQ_Audio = (function () {
   };
 
   return {
-    init, setEnabled, playTrack, stopMusic,
+    init, setEnabled, playTrack, stopMusic, setMusicMode,
+    get resting() { return resting; },
     startMusic() { playTrack('title'); },
     get track() { return curName || pending; },
     play(name) { if (!ac || !enabled) return; try { sfx[name] && sfx[name](); } catch (e) { /* звук не критичен */ } }

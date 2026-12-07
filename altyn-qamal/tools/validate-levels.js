@@ -6,7 +6,7 @@ global.window = {};
 require(path.join(__dirname, '..', 'www', 'levels.js'));
 const LEVELS = global.window.AQ_LEVELS;
 
-const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQ'.split(''));
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQv'.split(''));
 let ok = true;
 
 LEVELS.forEach((lv, li) => {

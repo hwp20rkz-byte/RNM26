@@ -294,6 +294,7 @@ window.AQ_I18N = {
     gatePlate: 'Ворота поднялись на 9 секунд — беги к ним по стрелке!',
     rune: 'Руна разгадана, проход открыт. Иди дальше.',
     exitPlate: 'Путь наверх открыт! Возвращайся к двери — стрелка покажет дорогу.',
+    curtain: 'Завеса горит по ритму. Подожди, пока погаснет, и проходи. Мигание — знак, что она сейчас вспыхнет.',
     allWords: 'Все 8 слов собраны! Экзамен толмача будет лёгким.',
     firstWord: 'Первое слово! Его спросят у рунных ворот и на экзамене.',
     doorLocked: 'Дверь заперта. Сначала наступи на плиту выхода — следуй за стрелкой.',
@@ -312,6 +313,7 @@ window.AQ_I18N = {
     { title: 'Глава 5. Небесная башня', lines: ['Внизу ждут мать, отец и друзья Ерлана.', 'На вершине башни — Небесный колокол и сам Қарахан.', 'Собери последние слова', 'и ударь в колокол, чтобы город снова заговорил!'] }
   ];
   T.ru.chapterNext = 'В путь';
+  T.ru.music = { some: 'Музыка: иногда', always: 'Музыка: всегда', off: 'Музыка: выкл' };
 
   T.en.mentor = 'Ustaz';
   T.en.hints = {
@@ -320,6 +322,7 @@ window.AQ_I18N = {
     gatePlate: 'The gate is up for 9 seconds — follow the arrow and run!',
     rune: 'Rune solved, the way is open. Keep going.',
     exitPlate: 'The way up is open! Go back to the door — follow the arrow.',
+    curtain: 'The curtain pulses in rhythm. Wait until it goes dark, then pass. Flickering means it is about to flare.',
     allWords: 'All 8 words collected! The interpreter\'s exam will be easy.',
     firstWord: 'Your first word! It will be asked at the rune gates and in the exam.',
     doorLocked: 'The door is locked. Step on the exit plate first — follow the arrow.',
@@ -338,6 +341,7 @@ window.AQ_I18N = {
     { title: 'Chapter 5. The Sky Tower', lines: ['Erlan\'s mother, father and friends wait below.', 'At the top of the tower: the Sky Bell — and Qarakhan himself.', 'Gather the last words', 'and ring the bell so the city can speak again!'] }
   ];
   T.en.chapterNext = 'Onward';
+  T.en.music = { some: 'Music: sometimes', always: 'Music: always', off: 'Music: off' };
 
   T.kk.mentor = 'Ұстаз';
   T.kk.hints = {
@@ -346,6 +350,7 @@ window.AQ_I18N = {
     gatePlate: 'Қақпа 9 секундқа көтерілді — бағыттауышпен жүгір!',
     rune: 'Руна шешілді, жол ашық. Алға!',
     exitPlate: 'Жоғарыға жол ашылды! Есікке қайт — бағыттауыш жол көрсетеді.',
+    curtain: 'Перде ырғақпен жанады. Сөнгенін күтіп, өт. Жыпылықтаса — қазір жанады деген белгі.',
     allWords: 'Барлық 8 сөз жиналды! Тілмаш емтиханы оңай болады.',
     firstWord: 'Алғашқы сөз! Оны руна қақпаларында және емтиханда сұрайды.',
     doorLocked: 'Есік жабық. Алдымен шығу тақтасын бас — бағыттауышқа ер.',
@@ -364,4 +369,5 @@ window.AQ_I18N = {
     { title: '5-тарау. Көк мұнара', lines: ['Төменде Ерланның анасы, әкесі мен достары күтіп тұр.', 'Мұнараның басында — Көк қоңырау және Қараханның өзі.', 'Соңғы сөздерді жина', 'да, қала қайта сөйлеуі үшін қоңырауды соқ!'] }
   ];
   T.kk.chapterNext = 'Алға';
+  T.kk.music = { some: 'Әуен: кейде', always: 'Әуен: үнемі', off: 'Әуен: өшірулі' };
 })(window.AQ_I18N);

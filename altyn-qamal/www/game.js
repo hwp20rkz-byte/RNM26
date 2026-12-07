@@ -6,7 +6,7 @@
   const RW = 480, RH = 240, H = 270, TW = 40, TH = 80, STEP = 1 / 60;
   const TIME_TOTAL = 45 * 60;
   const GRAV = 1000;
-  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQ'.split(''));
+  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQv'.split(''));
   const D2R = Math.PI / 180;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -28,6 +28,8 @@
   const tr = (k) => I18N[lang][k];
   let soundOn = store.get('sound', true);
   SND.setEnabled(soundOn);
+  let musicMode = store.get('music', 'some');
+  SND.setMusicMode(musicMode);
   // изучаемый язык (en / kk / pl) и необязательный таймер
   let target = store.get('target', lang === 'en' ? 'kk' : 'en');
   let timed = store.get('timed', false);
@@ -86,11 +88,10 @@
   let touchUI = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   let walkToggle = false;
   const touches = new Map();
-  const CTRL = { pad: { x: 70, y: 192, r: 54 }, a: { x: 0, y: 184, r: 31 }, b: { x: 0, y: 224, r: 28 }, walk: { x: 0, y: 124, r: 19 }, pause: { x: 0, y: 16, r: 13 }, hint: { x: 0, y: 16, r: 13 } };
+  const CTRL = { pad: { x: 66, y: 196, r: 58 }, a: { x: 0, y: 188, r: 27 }, b: { x: 0, y: 226, r: 25 }, walk: { x: 0, y: 128, r: 17 }, pause: { x: 0, y: 16, r: 13 }, hint: { x: 0, y: 16, r: 13 } };
   function layoutControls() {
-    CTRL.a.x = VW - 42; CTRL.b.x = VW - 108; CTRL.walk.x = VW - 36; CTRL.pause.x = VW - 18; CTRL.hint.x = VW - 50;
+    CTRL.a.x = VW - 40; CTRL.b.x = VW - 100; CTRL.walk.x = VW - 34; CTRL.pause.x = VW - 18; CTRL.hint.x = VW - 50;
   }
-  const buzz = (ms) => { if (navigator.vibrate) { try { navigator.vibrate(ms); } catch (er) { /* нет вибро */ } } };
   function toLogical(t) {
     const r = cv.getBoundingClientRect();
     return { x: (t.clientX - r.left) / r.width * VW, y: (t.clientY - r.top) / r.height * H };
@@ -99,21 +100,21 @@
     tc.left = tc.right = tc.up = tc.down = tc.a = tc.b = false;
     for (const [, t] of touches) {
       if (t.ctrl === 'pad') {
-        const dx = t.x - t.ox, dy = t.y - t.oy, ax = Math.abs(dx);
-        if (dx < -11) tc.left = true; if (dx > 11) tc.right = true;
-        if (dy < -18 && -dy > ax * 0.45) tc.up = true; if (dy > 18 && dy > ax * 0.45) tc.down = true;
+        const dx = t.x - CTRL.pad.x, dy = t.y - CTRL.pad.y;
+        if (dx < -14) tc.left = true; if (dx > 14) tc.right = true;
+        if (dy < -18) tc.up = true; if (dy > 18) tc.down = true;
       } else if (t.ctrl === 'a') tc.a = true;
       else if (t.ctrl === 'b') tc.b = true;
     }
   }
   function hitCtrl(p) {
     const d = (c) => Math.hypot(p.x - c.x, p.y - c.y);
-    if (d(CTRL.pause) < CTRL.pause.r + 8) return 'pause';
+    if (d(CTRL.pause) < CTRL.pause.r + 10) return 'pause';
     if (d(CTRL.hint) < CTRL.hint.r + 8) return 'hint';
     if (d(CTRL.walk) < CTRL.walk.r + 6) return 'walk';
     if (d(CTRL.a) < CTRL.a.r + 10) return 'a';
     if (d(CTRL.b) < CTRL.b.r + 8) return 'b';
-    if (p.x < VW * 0.45 && p.y > 70) return 'pad';
+    if (p.x < VW * 0.42 && p.y > 90) return 'pad';
     return null;
   }
   function onTouchStart(e) {
@@ -123,13 +124,11 @@
       if (scene !== 'game' || paused || gameOverState || overlay) { uiTap(p); continue; }
       const c = hitCtrl(p);
       if (c === 'pause') { paused = true; continue; }
-      if (c === 'hint') { showGoalHint(); buzz(8); continue; }
-      if (c === 'walk') { walkToggle = !walkToggle; buzz(8); continue; }
-      if (c === 'a' && !tc.a) { latch.a = true; buzz(10); }
-      if (c === 'b' && !tc.b) { latch.b = true; buzz(10); }
-      // плавающий джойстик: центр там, где палец коснулся экрана
-      const ox = clamp(p.x, 40, VW * 0.45 - 30), oy = clamp(p.y, 110, H - 36);
-      touches.set(t.identifier, { ctrl: c, x: p.x, y: p.y, ox, oy });
+      if (c === 'hint') { showGoalHint(); continue; }
+      if (c === 'walk') { walkToggle = !walkToggle; continue; }
+      if (c === 'a' && !tc.a) latch.a = true;
+      if (c === 'b' && !tc.b) latch.b = true;
+      touches.set(t.identifier, { ctrl: c, x: p.x, y: p.y });
       if (c === 'pad') {
         const before = { up: tc.up, down: tc.down, left: tc.left, right: tc.right };
         recomputeTouch();
@@ -143,11 +142,7 @@
     for (const t of e.changedTouches) {
       const s = touches.get(t.identifier); if (!s) continue;
       const p = toLogical(t); s.x = p.x; s.y = p.y;
-      if (s.ctrl === 'pad') {
-        // центр «подтягивается» за пальцем, если тот ушёл далеко
-        const dx = p.x - s.ox, dy = p.y - s.oy, d = Math.hypot(dx, dy), m = 46;
-        if (d > m) { s.ox += dx / d * (d - m); s.oy += dy / d * (d - m); }
-      }
+      if (s.ctrl === 'pad') { s.x = clamp(p.x, CTRL.pad.x - 80, CTRL.pad.x + 80); }
     }
     const before = { up: tc.up, down: tc.down, left: tc.left, right: tc.right };
     recomputeTouch();
@@ -1061,6 +1056,9 @@
   function spikesOut(r, c) { const s = spikes.get(key(r, c)); if (s) { if (s.out < 0.5) SND.play('spikes'); s.near = 1; s.out = 1; } }
   const PEND_PERIOD = 2.6;
   function pendAngle(r, c) { return 1.15 * Math.sin((gameTime + c * 0.37 + r * 0.9) * (Math.PI * 2 / PEND_PERIOD)); }
+  // Магическая завеса: 1.8 с выключена, 0.5 с мигает (предупреждение), 1.1 с горит
+  const CURTAIN_PERIOD = 3.4;
+  function curtainState(r, c) { const ph = (gameTime + c * 0.61 + r * 0.3) % CURTAIN_PERIOD; return ph < 1.8 ? 0 : ph < 2.3 ? 0.5 : 1; }
   function fireLevel(r, c) {
     const ph = (gameTime + c * 0.53) % 3.4;
     if (ph < 2.0) return 0;
@@ -1107,6 +1105,13 @@
       const a = pendAngle(r, cc), px = cc * TW + 20, py = r * TH + 6;
       const tx = px + Math.sin(a) * 58, ty = py + Math.cos(a) * 58;
       if (Math.abs(tx - e.x) < 11 && ty > e.y - 62 && ty < e.y - 6) { die(e, 'blade'); SND.play('hit'); spark(e.x, e.y - 40, 16, '#ffffff', 140, 0.5, 200); return; }
+    }
+    // магическая завеса: не убивает, а отбрасывает и отнимает жизнь
+    if (ch === 'v' && Math.abs(e.x - (c * TW + 20)) < 13 && curtainState(r, c) === 1 && e.inv <= 0 && e.st !== 'dead') {
+      const back = e.vx ? -Math.sign(e.vx) : -e.face;
+      hurt(e, 1, 'fire', 0); moveX(e, back * 26); spark(c * TW + 20, e.y - 40, 16, theme.o1, 110, 0.5, 0);
+      if (e.st !== 'dead') { e.inv = 1.2; if (e.st === 'run') setSt(e, 'stand'); }
+      onceHint('curtain', null, { dur: 4.5 });
     }
     // огонь
     if (ch === 'f' && Math.abs(e.x - (c * TW + 20)) < 15 && fireLevel(r, c) > 0.5 && e.inv <= 0) {
@@ -1508,6 +1513,7 @@
       if (ch === 'E') drawExit(x, yTop);
       if (ch === '^') drawSpikes(x, yF, spikes.get(key(r, col)));
       if (ch === 'b') drawPendulum(x + 20, yTop + 6, pendAngle(r, col));
+      if (ch === 'v') drawCurtain(x + 20, yTop, yF, curtainState(r, col));
       if (ch === 'f') drawFire(x + 20, yF - 6, fireLevel(r, col), col);
       if (ch === 'h' || ch === 'H' || ch === 'x') drawPotion(x + 22, yF - 10, ch, col);
       if (ch === 's') drawSwordItem(x + 22, yF - 12);
@@ -1664,6 +1670,27 @@
     ctx.beginPath(); ctx.moveTo(-15, -3); ctx.quadraticCurveTo(0, 12, 15, -3); ctx.lineTo(10, -5); ctx.quadraticCurveTo(0, 3, -10, -5); ctx.closePath(); ctx.fill();
     ctx.restore();
     if (Math.abs(a) < 0.12 && Math.random() < 0.3) SND.play('blade');
+  }
+  function drawCurtain(cx, yTop, yF, st) {
+    const th = theme, top = yTop + 8, bot = yF - 6;
+    // излучатели: сверху и в полу
+    for (const y of [top, bot]) { ctx.fillStyle = '#2a2238'; ctx.fillRect(cx - 9, y - 3, 18, 6); ctx.fillStyle = st ? th.o1 : shade(th.o1, -0.5); ctx.fillRect(cx - 5, y - 1, 10, 2); }
+    if (st === 0) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (st === 0.5) { // предупреждение: тонкая мерцающая нить
+      ctx.globalAlpha = 0.35 + 0.35 * Math.sin(gameTime * 40);
+      ctx.fillStyle = th.o1; ctx.fillRect(cx - 1, top, 2, bot - top);
+    } else {
+      const w = 7 + Math.sin(gameTime * 30) * 1.5;
+      const g = ctx.createLinearGradient(cx - w, 0, cx + w, 0);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, th.o1); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.9; ctx.fillStyle = g; ctx.fillRect(cx - w, top, w * 2, bot - top);
+      ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.8; ctx.fillRect(cx - 1, top, 2, bot - top);
+      const gl = ctx.createRadialGradient(cx, (top + bot) / 2, 2, cx, (top + bot) / 2, 34);
+      gl.addColorStop(0, hexA(th.o1, 0.35)); gl.addColorStop(1, hexA(th.o1, 0));
+      ctx.globalAlpha = 1; ctx.fillStyle = gl; ctx.fillRect(cx - 34, top, 68, bot - top);
+    }
+    ctx.restore();
   }
   function drawFire(x, y, lvl, seed) {
     if (lvl <= 0) {
@@ -1837,42 +1864,28 @@
   }
   function drawControls() {
     ctx.save();
-    let padT = null; for (const [, t] of touches) if (t.ctrl === 'pad') padT = t;
-    const ox = padT ? padT.ox : CTRL.pad.x, oy = padT ? padT.oy : CTRL.pad.y, R = CTRL.pad.r;
-    const rg = ctx.createRadialGradient(ox, oy, R * 0.3, ox, oy, R);
-    rg.addColorStop(0, 'rgba(255,255,255,0.05)'); rg.addColorStop(1, 'rgba(255,255,255,0.2)');
-    ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(ox, oy, R, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,215,90,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    const pd = CTRL.pad;
+    ctx.globalAlpha = 0.22; ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(pd.x, pd.y, pd.r, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.55;
     const arrow = (dx, dy, on) => {
-      ctx.globalAlpha = on ? 0.95 : 0.5; ctx.fillStyle = on ? '#ffd23f' : '#ffffff';
-      ctx.save(); ctx.translate(ox + dx * (R - 15), oy + dy * (R - 15)); ctx.rotate(Math.atan2(dy, dx));
-      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-5, -8); ctx.lineTo(-5, 8); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.fillStyle = on ? '#ffd23f' : '#ffffff';
+      ctx.save(); ctx.translate(pd.x + dx * 36, pd.y + dy * 36); ctx.rotate(Math.atan2(dy, dx));
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -9); ctx.lineTo(-6, 9); ctx.closePath(); ctx.fill(); ctx.restore();
     };
     arrow(-1, 0, keys.left); arrow(1, 0, keys.right); arrow(0, -1, keys.up); arrow(0, 1, keys.down);
-    const kx = padT ? ox + clamp(padT.x - ox, -R + 14, R - 14) : ox, ky = padT ? oy + clamp(padT.y - oy, -R + 14, R - 14) : oy;
-    ctx.globalAlpha = padT ? 0.75 : 0.35;
-    const kg = ctx.createRadialGradient(kx - 4, ky - 4, 2, kx, ky, 17);
-    kg.addColorStop(0, '#fff6d8'); kg.addColorStop(1, '#c99a2e');
-    ctx.fillStyle = kg; ctx.beginPath(); ctx.arc(kx, ky, 16, 0, Math.PI * 2); ctx.fill();
-    const btn = (c, label, on, col, icon) => {
-      ctx.globalAlpha = on ? 0.85 : 0.45;
-      const g = ctx.createRadialGradient(c.x - c.r * 0.3, c.y - c.r * 0.3, 2, c.x, c.y, c.r);
-      g.addColorStop(0, shade(col, 0.25)); g.addColorStop(1, shade(col, -0.25));
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y + (on ? 1 : 0), c.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.globalAlpha = 0.95; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (icon) icon(c.x, c.y - 6);
-      text(label, c.x, c.y + (icon ? 9 : 0), label.length > 5 ? 7 : 8.5, '#ffffff', true);
+    const btn = (c, label, on, col) => {
+      ctx.globalAlpha = on ? 0.6 : 0.3; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      text(label, c.x, c.y, label.length > 4 ? 7.5 : 9, '#ffffff', true);
     };
-    btn(CTRL.a, tr('btnSword'), keys.a, '#e63946', (x, y) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 7, y + 6); ctx.lineTo(x + 7, y - 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x - 1, y + 6); ctx.stroke(); });
-    btn(CTRL.b, tr('btnJump'), keys.b, '#1d9bf0', (x, y) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 7, y + 5); ctx.quadraticCurveTo(x, y - 9, x + 7, y + 5); ctx.stroke(); });
-    btn(CTRL.walk, tr('btnWalk'), walkToggle, walkToggle ? '#2ec4b6' : '#55506a');
-    ctx.globalAlpha = 0.6; ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    for (const c of [CTRL.pause, CTRL.hint]) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 0.85; ctx.fillStyle = '#fff';
+    btn(CTRL.a, tr('btnSword'), keys.a, '#e63946');
+    btn(CTRL.b, tr('btnJump'), keys.b, '#1d9bf0');
+    btn(CTRL.walk, tr('btnWalk'), walkToggle, walkToggle ? '#2ec4b6' : '#666');
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff';
     ctx.fillRect(CTRL.pause.x - 5, CTRL.pause.y - 6, 3.5, 12); ctx.fillRect(CTRL.pause.x + 1.5, CTRL.pause.y - 6, 3.5, 12);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    text('?', CTRL.hint.x, CTRL.hint.y + 0.5, 13, '#ffd23f', true);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; text('?', CTRL.hint.x, CTRL.hint.y + 0.5, 13, '#ffd23f', true);
     ctx.restore();
   }
   // ── окно наставника (оригинальный персонаж: старый толмач в калпаке) ──
@@ -2151,6 +2164,7 @@
     items.push({ label: tr('story'), act: () => { storyStart = false; scene = 'story'; menuT = 0; SND.playTrack('chapter'); } });
     items.push({ label: tr('controls'), act: () => { scene = 'controls'; } });
     items.push({ label: soundOn ? tr('soundOn') : tr('soundOff'), act: toggleSound });
+    items.push({ label: I18N[lang].music[musicMode], act: cycleMusic });
     items.push({ label: timed ? tr('timerOn') : tr('timerOff'), act: () => { timed = !timed; store.set('timed', timed); } });
     return items;
   }
@@ -2162,6 +2176,7 @@
     items.push({ label: tr('back'), act: () => { scene = 'title'; } });
     return items;
   }
+  function cycleMusic() { musicMode = { some: 'always', always: 'off', off: 'some' }[musicMode]; store.set('music', musicMode); SND.setMusicMode(musicMode); }
   function toggleSound() { soundOn = !soundOn; store.set('sound', soundOn); SND.setEnabled(soundOn); }
   function newGame() {
     SND.stopMusic(); timeLeft = TIME_TOTAL; levelStart = null; scene = 'game'; paused = false; gameTime = 0; lastMinuteShown = -1;
@@ -2202,6 +2217,7 @@
       { label: tr('resume'), act: () => { paused = false; } },
       { label: tr('restartLevel'), act: () => { paused = false; loadLevel(levelStart.level, levelStart); } },
       { label: soundOn ? tr('soundOn') : tr('soundOff'), act: toggleSound },
+      { label: I18N[lang].music[musicMode], act: cycleMusic },
       { label: tr('mainMenu'), act: () => { paused = false; scene = 'title'; menuSel = 0; SND.startMusic(); } }
     ];
   }
@@ -2486,7 +2502,7 @@
     drawLangChips(8);
     const st = LRN.stars(target).reduce((a, b) => a + (b || 0), 0);
     text(`${tr('learnedWords')(LRN.learnedCount(target))} · ★ ${st}/15`, VW - 12, H - 9, 8.5, 'rgba(255,255,255,0.65)', false, 'right');
-    text('v3.0', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
+    text('v3.1', 18, H - 8, 8, 'rgba(255,255,255,0.4)', false, 'left');
   }
   function renderTextScreen(lines, title) {
     ctx.setTransform(K, 0, 0, K, 0, 0);
