@@ -45,6 +45,10 @@ jobs:
       - name: Build OpenJarvis web UI into the APK assets
         working-directory: openjarvis-src/frontend
         run: |
+          # Phone layout: start with the sidebar and system panel collapsed on narrow
+          # screens (upstream opens both, which covers the chat input on a phone).
+          sed -i "s/^    sidebarOpen: true,\$/    sidebarOpen: typeof window === 'undefined' || window.innerWidth >= 768,/; s/^    systemPanelOpen: true,\$/    systemPanelOpen: typeof window === 'undefined' || window.innerWidth >= 768,/" src/lib/store.ts
+          test "$(grep -c 'window.innerWidth >= 768' src/lib/store.ts)" -ge 2
           # OpenJarvis pins npm >=11.19 with engine-strict=true
           npx -y npm@11 ci --no-audit --no-fund
           WWW="$GITHUB_WORKSPACE/openjarvis-android/app/src/main/assets/www"
@@ -52,7 +56,7 @@ jobs:
           # The PWA service worker would cache an old UI across APK updates; the APK already ships the UI.
           rm -f "$WWW/sw.js" "$WWW/registerSW.js" "$WWW"/workbox-*.js
           sed -i 's#<script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>##' "$WWW/index.html"
-          ! grep -q registerSW "$WWW/index.html"
+          if grep -q registerSW "$WWW/index.html"; then echo "service worker tag still present"; exit 1; fi
           test -f "$WWW/index.html"
           du -sh "$WWW"
 
