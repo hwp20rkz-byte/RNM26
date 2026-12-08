@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenJarvis</string>
+    <string name="setup_title">Подключение к серверу</string>
+    <string name="shortcut_settings">Сервер</string>
+    <string name="setup_intro">OpenJarvis думает на вашем компьютере. Телефон — это пульт. Запустите сервер на ПК и введите его адрес.</string>
+    <string name="label_url">Адрес сервера</string>
+    <string name="hint_url">http://192.168.1.10:8000</string>
+    <string name="label_key">API-ключ сервера</string>
+    <string name="hint_key">из jarvis auth create-key</string>
+    <string name="btn_check">Проверить</string>
+    <string name="btn_save">Сохранить и открыть</string>
+    <string name="setup_help">На компьютере (тот же Wi-Fi или Tailscale):\n\n1. jarvis auth create-key\n2. jarvis serve --host 0.0.0.0 --port 8000\n3. Узнайте IP компьютера (ipconfig / ip addr) и введите выше: http://IP:8000\n\nКлюч обязателен: без него сервер не разрешит подключение по сети.</string>
+    <string name="status_checking">Проверяю…</string>
+    <string name="status_ok">Сервер отвечает ✓</string>
+    <string name="status_auth_fail">Сервер найден, но ключ не подошёл (HTTP %1$d)</string>
+    <string name="status_fail">Нет ответа: %1$s</string>
+    <string name="err_empty_url">Введите адрес сервера</string>
+    <string name="unreachable_title">Сервер недоступен</string>
+    <string name="unreachable_msg">Не удаётся связаться с %1$s.\n\nПроверьте, что на ПК запущен «jarvis serve --host 0.0.0.0» и телефон в той же сети.</string>
+    <string name="btn_retry">Повторить</string>
+    <string name="btn_settings">Настройки</string>
+    <string name="btn_open_anyway">Открыть всё равно</string>
+    <string name="mic_denied">Без доступа к микрофону голосовой ввод не работает</string>
+</resources>

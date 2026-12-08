@@ -1,0 +1,97 @@
+name: OpenJarvis Android APK
+
+on:
+  push:
+    paths:
+      - 'openjarvis-android/**'
+      - '.github/workflows/openjarvis-android.yml'
+  workflow_dispatch:
+    inputs:
+      openjarvis_ref:
+        description: 'OpenJarvis commit/branch/tag whose web UI is bundled'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openjarvis-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned so every build bundles the same, reviewed UI. Override via workflow_dispatch.
+  OPENJARVIS_REF: 4138ca7802fdf95ce9fd6d84d0d4784fe68c88c0
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout OpenJarvis
+        uses: actions/checkout@v4
+        with:
+          repository: open-jarvis/OpenJarvis
+          ref: ${{ inputs.openjarvis_ref || env.OPENJARVIS_REF }}
+          path: openjarvis-src
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build OpenJarvis web UI into the APK assets
+        working-directory: openjarvis-src/frontend
+        run: |
+          # OpenJarvis pins npm >=11.19 with engine-strict=true
+          npx -y npm@11 ci --no-audit --no-fund
+          WWW="$GITHUB_WORKSPACE/openjarvis-android/app/src/main/assets/www"
+          npx vite build --outDir "$WWW" --emptyOutDir
+          # The PWA service worker would cache an old UI across APK updates; the APK already ships the UI.
+          rm -f "$WWW/sw.js" "$WWW/registerSW.js" "$WWW"/workbox-*.js
+          sed -i 's#<script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script>##' "$WWW/index.html"
+          ! grep -q registerSW "$WWW/index.html"
+          test -f "$WWW/index.html"
+          du -sh "$WWW"
+
+      - name: App icon from OpenJarvis
+        run: |
+          mkdir -p openjarvis-android/app/src/main/res/drawable-nodpi
+          cp openjarvis-src/frontend/public/pwa-512x512.png \
+             openjarvis-android/app/src/main/res/drawable-nodpi/ic_launcher.png
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # Same signing key across runs, so a new APK installs over the old one.
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: openjarvis-android-debug-keystore
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build APK
+        working-directory: openjarvis-android
+        run: gradle --no-daemon assembleRelease
+
+      - name: Name APK
+        run: |
+          SHORT=$(git -C openjarvis-src rev-parse --short HEAD)
+          mkdir -p dist
+          cp openjarvis-android/app/build/outputs/apk/release/app-release.apk "dist/OpenJarvis-${SHORT}.apk"
+          ls -la dist
+          sha256sum dist/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenJarvis-android-apk
+          path: dist/*.apk
+          retention-days: 30

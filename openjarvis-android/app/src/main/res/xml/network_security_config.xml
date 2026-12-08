@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The OpenJarvis server usually runs on a home PC over plain HTTP
+     (http://192.168.x.x:8000 or a Tailscale 100.x address), so cleartext
+     must be allowed. Requests carry the server's API key; prefer Tailscale
+     or a VPN over exposing the port to the internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

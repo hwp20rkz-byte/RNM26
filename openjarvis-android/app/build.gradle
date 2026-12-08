@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.rnm26.openjarvis'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.rnm26.openjarvis'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Sideload build: signed with the CI debug keystore (cached between runs).
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // The bundled web UI is already minified; keep it uncompressed-friendly.
+    androidResources {
+        noCompress += ['js', 'css', 'html', 'woff2', 'png', 'svg']
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

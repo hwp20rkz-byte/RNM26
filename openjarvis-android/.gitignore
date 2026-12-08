@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.keystore
+*.jks
+# Generated in CI from the OpenJarvis frontend and icons
+app/src/main/assets/www/
+app/src/main/res/drawable-nodpi/
