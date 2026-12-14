@@ -496,3 +496,110 @@ window.AQ_I18N = {
     keepTower('kk', '8-тарау. Көк мұнара')
   ]);
 })(window.AQ_I18N);
+// ───────────── Версия 5: джунгли, река водопадов, черепаший остров, Дворец песен ─────────────
+(function (T) {
+  const tower = (lang, title) => ({ title, lines: T[lang].chapters[7].lines });
+  const ins = (arr, items) => arr.slice(0, 7).concat(items, arr.slice(7));
+  // ru
+  Object.assign(T.ru, {
+    levelNames: ins(T.ru.levelNames, ['Изумрудные джунгли', 'Река водопадов', 'Черепаший остров', 'Дворец песен']),
+    starsTotal: (n) => `Звёзды: ${n} из 36`,
+    learnedWords: (n) => `Выучено слов: ${n} из 96`,
+    mapPiece: (n, t) => `Часть карты ${n}/${t}`,
+    parrotThanks: 'Попугай снова заговорил! +10 монет',
+    musicianThanks: 'Музыка вернулась! +10 монет',
+    npcTryAgain: 'Не то слово… Подумай и попробуй ещё раз.',
+    parrotTitle: (n) => `Попугай ${n} спрашивает`,
+    musicianTitle: (n) => `${n} молчит — верни песню!`,
+    npcNames: { 0: 'Ара', 1: 'Изумрудик', 2: 'Синька', dombra: 'Домбрист', kobyz: 'Кобызист', sybyzgy: 'Сыбызгист' }
+  });
+  Object.assign(T.ru.tasks, { parrots: 'Ответь всем попугаям', pearls: 'Собери весь жемчуг', treasure: 'Собери карту и открой сундук', musicians: 'Верни песни музыкантам' });
+  Object.assign(T.ru.skinNames, { ranger: 'Следопыт', sailor: 'Мореход', khan: 'Хан' });
+  Object.assign(T.ru.trailNames, { water: 'Водный', notes: 'Ноты' });
+  Object.assign(T.ru.petNames, { parrot: 'Попугай' });
+  Object.assign(T.ru.hints, {
+    leaf: 'Лист-батут! С разбега он подбросит тебя на ярус выше. Осторожным шагом пройдёшь по нему спокойно.',
+    snake: 'В кустах змея! Куст шуршит — сейчас бросится. Проходи, когда она спряталась.',
+    waterfall: 'Водопад! Во время прилива он сталкивает назад. Дождись, пока поток ослабнет.',
+    water: 'Течение вынесло тебя на берег. Воду перепрыгивай с разбега.',
+    pad: 'Кувшинки и плоты тонут под ногами — не задерживайся!',
+    pearl: 'Жемчужина! Собери все — и река снова засмеётся.',
+    needMap: 'Сундук запечатан заклятием. Собери все части карты.',
+    crab: 'Краб щиплется! Перепрыгни его или прыгни прямо на него.'
+  });
+  T.ru.chapters = ins(T.ru.chapters, [
+    { title: 'Глава 8. Изумрудные джунгли', lines: ['За зимним садом — жаркие джунгли.', 'Қарахан отнял голоса у говорящих попугаев:', 'они помнят слова только на чужом языке.', 'Ответь каждому — и джунгли запоют снова!'] },
+    { title: 'Глава 9. Река водопадов', lines: ['Река несёт жемчуг — это смех водяных духов,', 'украденный колдуном и рассыпанный по перекатам.', 'Прыгай по кувшинкам, жди, пока стихнет водопад,', 'и собери весь жемчуг.'] },
+    { title: 'Глава 10. Черепаший остров', lines: ['Старая черепаха Тасбақа хранит сундук хана.', 'Карта к нему разорвана на три части,', 'а по берегу бегают сердитые крабы.', 'Собери карту — и сундук откроется.'] },
+    { title: 'Глава 11. Дворец песен', lines: ['В Дворце песен замолчали домбра, кобыз и сыбызгы.', 'Музыканты забыли слова своих песен.', 'Подскажи им — и над дворцом', 'загремит праздничный салют!'] }
+  ]);
+  T.ru.chapters[11] = tower('ru', 'Глава 12. Небесная башня');
+  // en
+  Object.assign(T.en, {
+    levelNames: ins(T.en.levelNames, ['Emerald Jungle', 'River of Waterfalls', 'Turtle Island', 'Palace of Songs']),
+    starsTotal: (n) => `Stars: ${n} of 36`,
+    learnedWords: (n) => `Words learned: ${n} of 96`,
+    mapPiece: (n, t) => `Map piece ${n}/${t}`,
+    parrotThanks: 'The parrot speaks again! +10 coins',
+    musicianThanks: 'The music is back! +10 coins',
+    npcTryAgain: 'Not that word… Think and try again.',
+    parrotTitle: (n) => `${n} the parrot asks`,
+    musicianTitle: (n) => `${n} is silent: bring the song back!`,
+    npcNames: { 0: 'Ara', 1: 'Emerald', 2: 'Skye', dombra: 'The dombra player', kobyz: 'The kobyz player', sybyzgy: 'The sybyzgy player' }
+  });
+  Object.assign(T.en.tasks, { parrots: 'Answer all the parrots', pearls: 'Collect all the pearls', treasure: 'Assemble the map, open the chest', musicians: 'Give the musicians their songs back' });
+  Object.assign(T.en.skinNames, { ranger: 'Ranger', sailor: 'Sailor', khan: 'Khan' });
+  Object.assign(T.en.trailNames, { water: 'Water', notes: 'Notes' });
+  Object.assign(T.en.petNames, { parrot: 'Parrot' });
+  Object.assign(T.en.hints, {
+    leaf: 'A leaf trampoline! A running start throws you up a level. Walk carefully to cross it calmly.',
+    snake: 'A snake in the bush! When the bush rustles, it is about to strike. Pass while it hides.',
+    waterfall: 'A waterfall! When it surges it pushes you back. Wait for the stream to weaken.',
+    water: 'The current carried you ashore. Jump over water with a running start.',
+    pad: 'Lily pads and rafts sink under your feet. Don\'t linger!',
+    pearl: 'A pearl! Collect them all and the river will laugh again.',
+    needMap: 'The chest is sealed by a spell. Collect every piece of the map.',
+    crab: 'Crabs pinch! Jump over them or land right on top.'
+  });
+  T.en.chapters = ins(T.en.chapters, [
+    { title: 'Chapter 8. Emerald Jungle', lines: ['Beyond the winter garden lies a steaming jungle.', 'Qarakhan stole the voices of the talking parrots:', 'they only remember words in a foreign tongue.', 'Answer each one and the jungle will sing again!'] },
+    { title: 'Chapter 9. River of Waterfalls', lines: ['The river carries pearls: the laughter of the water spirits,', 'stolen by the sorcerer and scattered over the rapids.', 'Hop across the lily pads, wait for the waterfall to calm,', 'and gather every pearl.'] },
+    { title: 'Chapter 10. Turtle Island', lines: ['Old Tasbaqa the turtle guards the Khan\'s chest.', 'Its map is torn into three pieces,', 'and grumpy crabs patrol the beach.', 'Put the map together and the chest will open.'] },
+    { title: 'Chapter 11. Palace of Songs', lines: ['In the Palace of Songs the dombra, kobyz and sybyzgy fell silent.', 'The musicians forgot the words of their songs.', 'Prompt them, and fireworks', 'will thunder over the palace!'] }
+  ]);
+  T.en.chapters[11] = tower('en', 'Chapter 12. The Sky Tower');
+  // kk
+  Object.assign(T.kk, {
+    levelNames: ins(T.kk.levelNames, ['Зүмірет джунгли', 'Сарқырамалы өзен', 'Тасбақа аралы', 'Әндер сарайы']),
+    starsTotal: (n) => `Жұлдыз: 36 ішінен ${n}`,
+    learnedWords: (n) => `Үйренілген сөз: 96 ішінен ${n}`,
+    mapPiece: (n, t) => `Картаның бөлігі ${n}/${t}`,
+    parrotThanks: 'Тотықұс қайта сөйледі! +10 тиын',
+    musicianThanks: 'Әуен қайтты! +10 тиын',
+    npcTryAgain: 'Бұл сөз емес… Ойланып, қайта көр.',
+    parrotTitle: (n) => `Тотықұс ${n} сұрайды`,
+    musicianTitle: (n) => `${n} үнсіз — әнін қайтар!`,
+    npcNames: { 0: 'Ара', 1: 'Жасыл', 2: 'Көкше', dombra: 'Домбырашы', kobyz: 'Қобызшы', sybyzgy: 'Сыбызғышы' }
+  });
+  Object.assign(T.kk.tasks, { parrots: 'Барлық тотықұсқа жауап бер', pearls: 'Барлық інжуді жина', treasure: 'Картаны құрап, сандықты аш', musicians: 'Музыканттарға әнін қайтар' });
+  Object.assign(T.kk.skinNames, { ranger: 'Ізшіл', sailor: 'Теңізші', khan: 'Хан' });
+  Object.assign(T.kk.trailNames, { water: 'Сулы', notes: 'Ноталар' });
+  Object.assign(T.kk.petNames, { parrot: 'Тотықұс' });
+  Object.assign(T.kk.hints, {
+    leaf: 'Серіппе жапырақ! Жүгіріп келсең, жоғарғы қабатқа лақтырады. Абайлап қадамдасаң, жай өтесің.',
+    snake: 'Бұтада жылан бар! Бұта сыбдырласа — қазір атылады. Жасырынғанда өт.',
+    waterfall: 'Сарқырама! Толқын кезінде кері итереді. Ағын әлсірегенше күт.',
+    water: 'Ағыс сені жағаға шығарды. Судан жүгіріп келіп секір.',
+    pad: 'Жапырақ пен сал аяқ астында батады — кідірме!',
+    pearl: 'Інжу! Барлығын жина — өзен қайта күледі.',
+    needMap: 'Сандық сиқырмен бекітілген. Картаның барлық бөлігін жина.',
+    crab: 'Шаян шымшиды! Үстінен секіріп өт немесе тура үстіне қон.'
+  });
+  T.kk.chapters = ins(T.kk.chapters, [
+    { title: '8-тарау. Зүмірет джунгли', lines: ['Қысқы бақтың арғы жағында — ыстық джунгли.', 'Қарахан сөйлейтін тотықұстардың үнін ұрлады:', 'олар сөздерді тек бөтен тілде есіне алады.', 'Әрқайсысына жауап бер — джунгли қайта ән салады!'] },
+    { title: '9-тарау. Сарқырамалы өзен', lines: ['Өзен інжу ағызады — бұл су перілерінің күлкісі,', 'оны сиқыршы ұрлап, тасты өткелдерге шашқан.', 'Жапырақтармен секір, сарқырама басылғанша күт,', 'барлық інжуді жина.'] },
+    { title: '10-тарау. Тасбақа аралы', lines: ['Кәрі Тасбақа ханның сандығын күзетеді.', 'Оның картасы үш бөлікке жыртылған,', 'ал жағалауда ашулы шаяндар жүр.', 'Картаны құрастыр — сандық ашылады.'] },
+    { title: '11-тарау. Әндер сарайы', lines: ['Әндер сарайында домбыра, қобыз, сыбызғы үнсіз қалды.', 'Музыканттар әндерінің сөзін ұмытты.', 'Оларға көмектес — сонда сарай үстінде', 'мерекелік отшашу атылады!'] }
+  ]);
+  T.kk.chapters[11] = tower('kk', '12-тарау. Көк мұнара');
+})(window.AQ_I18N);

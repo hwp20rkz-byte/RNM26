@@ -6,7 +6,7 @@
   const RW = 480, RH = 240, H = 270, TW = 40, TH = 80, STEP = 1 / 60;
   const TIME_TOTAL = 45 * 60;
   const GRAV = 1000;
-  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkil'.split(''));
+  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkilJnqUujXzmLNO'.split(''));
   const D2R = Math.PI / 180;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -22,6 +22,15 @@
     if (l.startsWith('kk')) return 'kk';
     if (l.startsWith('en')) return 'en';
     return 'ru';
+  }
+  // версия 5: Небесная башня переехала с 8-го места на 12-е — переносим её задание, монеты и фразы
+  if (store.get('dataV', 0) < 5) {
+    const tk = store.get('tasks', {}); if (tk[7]) { tk[11] = tk[7]; delete tk[7]; store.set('tasks', tk); }
+    const g7 = store.get('got7', null); if (g7) { store.set('got11', g7); store.set('got7', []); }
+    const bl = store.get('built', {}), nb = {}; let ch = false;
+    for (const k of Object.keys(bl)) { const m = k.replace(/p7_/, 'p11_'); if (m !== k) ch = true; nb[m] = bl[k]; }
+    if (ch) store.set('built', nb);
+    store.set('dataV', 5);
   }
   let lang = store.get('lang', detectLang());
   if (!I18N[lang]) lang = 'ru';
@@ -74,7 +83,15 @@
     // 6 — Царский зверинец (мраморная аркада на закате)
     { bg: '#4a2a5e', b1: '#5a3470', b2: '#512e66', mortar: '#2a1438', top: '#f3e6f7', front: '#b89ac8', block: '#7a5a96', blockL: '#a07cc0', o1: '#2ec46b', o2: '#ffd23f', sky: ['#2b1a4f', '#f08a5d'], light: '#ffcf8a', guard: '#2a9d4f', out: 'zoo' },
     // 7 — Зимний царский сад (снег, лёд, северное сияние)
-    { bg: '#1d3b6e', b1: '#264a85', b2: '#22437a', mortar: '#10224a', top: '#f4f9ff', front: '#9fbbe0', block: '#5a7fb8', blockL: '#86a8dc', o1: '#7de2fc', o2: '#e8f4ff', sky: ['#061633', '#6f8fc7'], light: '#bfe3ff', guard: '#3a86ff', out: 'winter', snow: true }
+    { bg: '#1d3b6e', b1: '#264a85', b2: '#22437a', mortar: '#10224a', top: '#f4f9ff', front: '#9fbbe0', block: '#5a7fb8', blockL: '#86a8dc', o1: '#7de2fc', o2: '#e8f4ff', sky: ['#061633', '#6f8fc7'], light: '#bfe3ff', guard: '#3a86ff', out: 'winter', snow: true },
+    // 8 — Изумрудные джунгли (лианы, листья-батуты, светлячки)
+    { bg: '#1f4a2e', b1: '#28603a', b2: '#235533', mortar: '#10301c', top: '#b8f28a', front: '#5a8a3a', block: '#3d6b2f', blockL: '#5e9447', o1: '#ff5d8f', o2: '#ffd23f', sky: ['#0b2a1c', '#2f7a4a'], light: '#e6ff9a', guard: '#e07a1f', out: 'jungle' },
+    // 9 — Река водопадов (каменные берега, брызги, радуга)
+    { bg: '#2f5a6a', b1: '#3a6e80', b2: '#356575', mortar: '#1a3640', top: '#d8f0e8', front: '#6a9488', block: '#4f7f86', blockL: '#74a8ae', o1: '#7de2fc', o2: '#ffd23f', sky: ['#3f8fc8', '#a9e0f2'], light: '#e6fbff', guard: '#3a86ff', out: 'river' },
+    // 10 — Черепаший остров (песок, бирюзовое море, пальмы)
+    { bg: '#d9b77a', b1: '#e6c58a', b2: '#dfbd80', mortar: '#a07c44', top: '#fff0c8', front: '#d6a85c', block: '#c99a56', blockL: '#ebc27e', o1: '#2ec4b6', o2: '#ff5d8f', sky: ['#2b8fd6', '#8fd8f2'], light: '#fffbe0', guard: '#e63946', out: 'island' },
+    // 11 — Дворец песен (мрамор, золото, фонари, салют)
+    { bg: '#3a1f5a', b1: '#4a2a70', b2: '#432566', mortar: '#1f1033', top: '#fff1c8', front: '#c9a2e0', block: '#6a4a96', blockL: '#9a78c8', o1: '#ffd23f', o2: '#ff5d8f', sky: ['#120a3a', '#d9774a'], light: '#ffd98a', guard: '#9d4edd', out: 'palace' }
   ];
 
   // ───────────────────────── Ввод ─────────────────────────
@@ -259,10 +276,13 @@
     nomad: { price: 100, pal: { coat: '#8a5a2b', coatD: '#6b4320', trim: '#e9c46a', sash: '#2a9d8f', pants: '#efe3c8', pantsD: '#cbbd9c', boot: '#3b2416', hat: '#b5172f', fur: '#7a5230', hatStyle: 'tymaq' } },
     winter: { price: 120, pal: { coat: '#f1f5fb', coatD: '#c9d4e6', trim: '#7de2fc', sash: '#3a86ff', pants: '#dbe6f5', pantsD: '#b8c6dc', boot: '#5a3a2a', hat: '#3a86ff', fur: '#ffffff', hatStyle: 'tymaq' } },
     sultan: { price: 180, pal: { coat: '#6a1b9a', coatD: '#4a126c', trim: '#ffd700', sash: '#ffd700', pants: '#fff4d6', pantsD: '#e0d2b0', boot: '#7a1f1f', hat: '#fff4d6', fur: '#ffd700', hatStyle: 'turban' } },
-    shadow: { price: 250, pal: { coat: '#1b1f3a', coatD: '#11142a', trim: '#7de2fc', sash: '#c77dff', pants: '#262a4a', pantsD: '#1a1d36', boot: '#0d0e1c', hat: '#1b1f3a', fur: '#3a3f6a', hatStyle: 'hood' } }
+    shadow: { price: 250, pal: { coat: '#1b1f3a', coatD: '#11142a', trim: '#7de2fc', sash: '#c77dff', pants: '#262a4a', pantsD: '#1a1d36', boot: '#0d0e1c', hat: '#1b1f3a', fur: '#3a3f6a', hatStyle: 'hood' } },
+    ranger: { price: 140, pal: { coat: '#3f7a3a', coatD: '#2c5a28', trim: '#e9c46a', sash: '#ff9f1c', pants: '#c8b88a', pantsD: '#a89868', boot: '#4a2e14', hat: '#c8a86a', fur: '#3f7a3a', hatStyle: 'safari' } },
+    sailor: { price: 140, pal: { coat: '#f4f7ff', coatD: '#cdd8ee', trim: '#1d4e89', sash: '#e63946', pants: '#1d4e89', pantsD: '#153a66', boot: '#2a1a10', hat: '#f4f7ff', fur: '#1d4e89', hatStyle: 'cap' } },
+    khan: { price: 300, pal: { coat: '#b5172f', coatD: '#8a0f22', trim: '#ffd700', sash: '#ffd700', pants: '#fff4d6', pantsD: '#e0d2b0', boot: '#3a1a10', hat: '#ffd700', fur: '#ffffff', hatStyle: 'crown' } }
   };
-  const TRAILS = { none: { price: 0 }, fire: { price: 60, cols: ['#ff9f1c', '#ffd166', '#e63946'] }, ice: { price: 60, cols: ['#7de2fc', '#e8f4ff', '#3a86ff'] }, rainbow: { price: 120, cols: ['#ff5d8f', '#ffd23f', '#2ec46b', '#7de2fc', '#c77dff'] } };
-  const PETS = { nopet: { price: 0 }, eagle: { price: 150 }, monkey: { price: 150 } };
+  const TRAILS = { none: { price: 0 }, fire: { price: 60, cols: ['#ff9f1c', '#ffd166', '#e63946'] }, ice: { price: 60, cols: ['#7de2fc', '#e8f4ff', '#3a86ff'] }, rainbow: { price: 120, cols: ['#ff5d8f', '#ffd23f', '#2ec46b', '#7de2fc', '#c77dff'] }, water: { price: 90, cols: ['#4fd1e0', '#e6fbff', '#1f8fc2'] }, notes: { price: 110, cols: ['#ffd23f', '#ff8fab', '#7de2fc'] } };
+  const PETS = { nopet: { price: 0 }, eagle: { price: 150 }, monkey: { price: 150 }, parrot: { price: 170 } };
   const palCache = {};
   function heroPal(id) { id = id || equip.skin; return palCache[id] || (palCache[id] = Object.assign({}, PAL_HERO, (SKINS[id] || SKINS.erlan).pal)); }
   function guardPal(theme, boss) {
@@ -367,6 +387,23 @@
         ctx.beginPath(); ctx.moveTo(hd[0] - 5 * face, hd[1] - 6); ctx.lineTo(hd[0] - 10 * face, hd[1] - 9); ctx.lineTo(hd[0] - 6 * face, hd[1] - 2); ctx.fill();
         ctx.fillStyle = '#0d0e1c'; ctx.fillRect(hd[0] - 1 + face, hd[1] - 2.5, 6 * face, 5);
         ctx.fillStyle = pal.trim; ctx.shadowColor = pal.trim; ctx.shadowBlur = 5; ctx.fillRect(ex - 0.8, ey - 0.6, 2, 1.3); ctx.shadowBlur = 0;
+      } else if (hs === 'safari') { // шляпа следопыта с широкими полями и пером
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.ellipse(hd[0], hd[1] - 4, 9, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(hd[0] - 0.4 * face, hd[1] - 5, 5, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = pal.coatD; ctx.fillRect(hd[0] - 5, hd[1] - 6, 10, 1.6);
+        ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(hd[0] - 3 * face, hd[1] - 6); ctx.quadraticCurveTo(hd[0] - 8 * face, hd[1] - 14, hd[0] - 10 * face, hd[1] - 12); ctx.quadraticCurveTo(hd[0] - 6 * face, hd[1] - 9, hd[0] - 2 * face, hd[1] - 5); ctx.fill();
+      } else if (hs === 'cap') { // бескозырка моряка с ленточками
+        ctx.fillStyle = pal.hat; ctx.beginPath(); ctx.ellipse(hd[0] - 0.5 * face, hd[1] - 6.5, 7, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = pal.fur; ctx.fillRect(hd[0] - 6, hd[1] - 5.5, 12, 2.4);
+        ctx.strokeStyle = pal.fur; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(hd[0] - 5 * face, hd[1] - 4.5); ctx.quadraticCurveTo(hd[0] - 9 * face, hd[1] - 1, hd[0] - 10 * face, hd[1] + 4); ctx.stroke();
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(hd[0] - 0.8, hd[1] - 5.2, 1.6, 1.6);
+      } else if (hs === 'crown') { // ханская корона с зубцами и самоцветами поверх меховой опушки
+        ctx.fillStyle = pal.hat; ctx.beginPath();
+        ctx.moveTo(hd[0] - 6, hd[1] - 4); ctx.lineTo(hd[0] - 6.5, hd[1] - 12); ctx.lineTo(hd[0] - 3, hd[1] - 8); ctx.lineTo(hd[0], hd[1] - 14);
+        ctx.lineTo(hd[0] + 3, hd[1] - 8); ctx.lineTo(hd[0] + 6.5, hd[1] - 12); ctx.lineTo(hd[0] + 6, hd[1] - 4); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(hd[0], hd[1] - 7.5, 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2ec4b6'; ctx.fillRect(hd[0] - 4.5, hd[1] - 7, 1.4, 1.4); ctx.fillRect(hd[0] + 3.1, hd[1] - 7, 1.4, 1.4);
+        ctx.fillStyle = pal.fur; roundRect(hd[0] - 6.8, hd[1] - 5.2, 13.6, 3.4, 1.6); ctx.fill();
       } else {
         // борік: тулья и меховая опушка
         ctx.fillStyle = pal.hat;
@@ -442,6 +479,9 @@
   let coinsMap = new Map(), gotCoins = new Set(), coinTotal = 0, monkeys = new Map(), cages = new Map(), lanterns = new Map(), elephants = [];
   let freed = [], flakes = [], task = null, pet = null, irisT = 9, slowmo = 0, trailT = 0;
   const CREATURES = ['tulpar', 'barys', 'samruk', 'deer'];
+  // v5: джунгли, река, остров, дворец песен
+  let npcs = new Map(), crabs = [], pads = new Map(), leafSquash = new Map(), chestObj = null, fireworks = [], pearlTotal = 0, mapTotal = 0, fwT = 0;
+  const MUS_KINDS = ['dombra', 'kobyz', 'sybyzgy'];
 
   const key = (r, c) => r * 1000 + c;
   const cellAt = (r, c) => (c < 0 || c >= lv.w || r < 0 ? '#' : r >= lv.h ? ' ' : grid[r][c]);
@@ -462,7 +502,8 @@
     gates = new Map(); plates = new Map(); crumbles = new Map(); spikes = new Map(); scrolls = new Map(); runes = new Map();
     coinsMap = new Map(); monkeys = new Map(); cages = new Map(); lanterns = new Map(); elephants = []; freed = []; coinTotal = 0;
     gotCoins = new Set(store.get('got' + idx, []));
-    overlay = null; foundWords = 0; let wi = 0, ci = 0;
+    overlay = null; foundWords = 0; let wi = 0, ci = 0, qi = 0, mi = 0;
+    npcs = new Map(); crabs = []; pads = new Map(); leafSquash = new Map(); chestObj = null; fireworks = []; pearlTotal = 0; mapTotal = 0;
     debris = []; parts = []; guards = []; exitCells = []; exitOpen = 0; exitOpening = false;
     let start = null, hasPlate = false, hasBoss = false;
     for (let r = 0; r < lv.h; r++) for (let c = 0; c < lv.w; c++) {
@@ -483,6 +524,13 @@
       else if (ch === 'C') cages.set(key(r, c), { r, c, kind: CREATURES[ci++ % 4], open: false });
       else if (ch === 'l') lanterns.set(key(r, c), { r, c, lit: false });
       else if (ch === 'e') elephants.push({ r, c, face: c % 2 ? -1 : 1, seed: c * 0.7 + r, trumpet: false });
+      else if (ch === 'q') npcs.set(key(r, c), { r, c, type: 'parrot', kind: qi++ % 3, done: false, talk: 0 });
+      else if (ch === 'm') npcs.set(key(r, c), { r, c, type: 'musician', kind: MUS_KINDS[mi++ % 3], done: false, talk: 0 });
+      else if (ch === 'u') pearlTotal++;
+      else if (ch === 'j') mapTotal++;
+      else if (ch === 'X') chestObj = { r, c, open: false };
+      else if (ch === 'z') { crabs.push({ r, x: c * TW + 20, y: (r + 1) * TH, face: c % 2 ? -1 : 1, alive: true, ph: Math.random() * 6, dying: 0 }); grid[r][c] = '_'; }
+      else if (ch === 'O') pads.set(key(r, c), { r, c, load: 0, sink: 0, st: 'up', t: 0 });
     }
     // задание уровня: прогресс считается по ходу игры, награда выдаётся один раз
     const doneTasks = store.get('tasks', {});
@@ -505,8 +553,8 @@
     lv.hasBoss = hasBoss;
     const s = fromSave || levelStart;
     player = makeHero(start[0], start[1], s);
-    player.fruit = 0; player.keys = 0;
-    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target, v: 4 };
+    player.fruit = 0; player.keys = 0; player.pearls = 0; player.maps = 0; player.safe = { x: player.x, y: player.y };
+    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target, v: 5 };
     store.set('save', levelStart);
     curRoom = roomOf(player);
     roomCache = null; gameOverState = null; deathTimer = 0;
@@ -528,6 +576,9 @@
       case 'fruit': return [[...monkeys.values()].filter((m) => m.fed).length, monkeys.size];
       case 'cages': return [[...cages.values()].filter((m) => m.open).length, cages.size];
       case 'lanterns': return [[...lanterns.values()].filter((m) => m.lit).length, lanterns.size];
+      case 'parrots': case 'musicians': { const a = [...npcs.values()].filter((n) => n.type === (task.type === 'parrots' ? 'parrot' : 'musician')); return [a.filter((n) => n.done).length, a.length]; }
+      case 'pearls': return [player ? player.pearls || 0 : 0, pearlTotal];
+      case 'treasure': return [(player ? player.maps || 0 : 0) + (chestObj && chestObj.open ? 1 : 0), mapTotal + 1];
     }
     return [0, 1];
   }
@@ -536,8 +587,8 @@
     if (equip.pet === 'nopet' || !player) { pet = null; return; }
     const e = player;
     if (!pet || pet.kind !== equip.pet || Math.abs(pet.x - e.x) > 300 || Math.abs(pet.y - e.y) > 200) pet = { kind: equip.pet, x: e.x - e.face * 24, y: e.y, vy: 0, hop: 0, face: e.face };
-    if (pet.kind === 'eagle') {
-      const tx = e.x - e.face * 18, ty = e.y - 82 + Math.sin(gameTime * 2.2) * 5;
+    if (pet.kind === 'eagle' || pet.kind === 'parrot') {
+      const tx = e.x - e.face * 18, ty = e.y - (pet.kind === 'parrot' ? 74 : 82) + Math.sin(gameTime * 2.2) * 5;
       pet.x = lerp(pet.x, tx, Math.min(1, dt * 3)); pet.y = lerp(pet.y, ty, Math.min(1, dt * 3)); pet.face = Math.sign(e.x - pet.x) || e.face;
     } else {
       const tx = e.x - e.face * 26;
@@ -622,6 +673,7 @@
         else if (em(r, c + 2 * d) && fl(r, c + 3 * d) && fl(r, c - d)) out.push([r, c + 3 * d]);
       }
       if (r > 0 && em(r - 1, c) && fl(r - 1, c1)) out.push([r - 1, c1]);
+      if (cellAt(r, c) === 'J' && r > 0 && em(r - 1, c) && !isWall(r - 1, c1) && !isWall(r, c1) && fl(r - 1, c + 2 * d)) out.push([r - 1, c + 2 * d]);
     }
     return out;
   }
@@ -981,6 +1033,8 @@
         }
       }
     }
+    // вода: упал в реку или море — течение выносит на берег
+    if (e.vy > 0) { const wr = rowOf(prevY); if (ny >= (wr + 1) * TH && cellAt(wr, colOf(e.x)) === 'R') { splashRescue(e); return; } }
     // зацеп за уступ (кнопка меча или вверх)
     if (e.vy > 0 && (keys.a || keys.up)) {
       const handsNew = ny - 72;
@@ -995,16 +1049,47 @@
     if (e.t > 0.25 && e.airPose !== 'fall' && e.vy > 150) e.airPose = 'fall';
   }
   function land(e, r, c) {
+    const vxIn = e.vx;
     e.vx = 0; e.vy = 0;
     const rows = Math.round((e.y - e.airY) / TH - 0.05);
     const ch = cellAt(r, c);
     dust(e.x, e.y, 6);
+    // прыжок на краба сверху — краб убегает с поля
+    for (const cb of crabs) if (cb.alive && cb.r === r && Math.abs(cb.x - e.x) < 18) killCrab(cb);
+    // лист-батут смягчает любое падение, а с разбега подбрасывает снова
+    if (ch === 'J') {
+      if (Math.abs(vxIn) > 40) { e.face = Math.sign(vxIn); bounce(e, r, c); }
+      else { SND.play('boing'); leafSquash.set(key(r, c), 0.6); setSt(e, 'land'); e.landDur = 0.12; }
+      return;
+    }
     if (ch === '^') { spikesOut(r, c); die(e, 'spikes'); SND.play('spikes'); return; }
     if (ch === '~') triggerCrumble(r, c);
     if (rows >= 3) { SND.play('thud'); die(e, 'fall'); return; }
     if (rows === 2) { SND.play('thud'); shake = 0.3; setSt(e, 'land'); e.landDur = 0.7; hurt(e, 1, 'fall'); if (e.st !== 'dead') { e.st = 'land'; } return; }
     SND.play(rows === 1 ? 'thud' : 'land');
     setSt(e, 'land'); e.landDur = rows === 1 ? 0.32 : 0.12;
+  }
+  function bounce(e, r, c) {
+    e.x = clamp(e.x, c * TW + 12, c * TW + 28);
+    startAir(e, e.face * 100, -450, 'jumpRun'); SND.play('boing'); leafSquash.set(key(r, c), 1);
+    for (let i = 0; i < 8; i++) parts.push({ x: e.x + rand(-14, 14), y: e.y - 8, vx: rand(-40, 40), vy: rand(-90, -30), life: 0.5, max: 0.5, col: i % 2 ? '#7dd87d' : '#c8ffb0', g: 200, size: rand(1.4, 2.4) });
+    onceHint('leaf', null, { dur: 4.5 });
+  }
+  function killCrab(cb) {
+    if (!cb.alive) return;
+    cb.alive = false; cb.dying = 0; addCoins(5); SND.play('crab');
+    spark(cb.x, cb.y - 10, 14, '#ff6b4a', 90, 0.6, 200);
+  }
+  // течение выносит героя на последний твёрдый берег: −1 жизнь, но не смерть
+  function splashRescue(e) {
+    const sx = e.x, sy = e.y;
+    SND.play('splash'); shake = 0.15;
+    for (let i = 0; i < 26; i++) parts.push({ x: sx + rand(-12, 12), y: sy - 10, vx: rand(-70, 70), vy: rand(-220, -80), life: rand(0.5, 0.9), max: 0.9, col: i % 3 ? '#bff4ff' : '#ffffff', g: 520, size: rand(1.2, 2.6) });
+    const s = e.safe || { x: sx, y: sy };
+    e.x = s.x; e.y = s.y; e.vx = 0; e.vy = 0; setSt(e, 'land'); e.landDur = 0.6; e.airY = e.y;
+    if (e.hp > 1) { e.hp--; SND.play('hurt'); }
+    e.inv = 1.4; flash = 0.18;
+    mentor('water', null, { dur: 4 });
   }
   function checkPickup(e) {
     const r = rowOf(e.y), c = colOf(e.x), ch = cellAt(r, c);
@@ -1188,6 +1273,9 @@
   const CURTAIN_PERIOD = 3.4;
   const CROC_PERIOD = 4.2;
   function crocState(r, c) { const ph = (gameTime + c * 0.83 + r * 0.4) % CROC_PERIOD; return ph < 2.4 ? 0 : ph < 3.0 ? 0.5 : ph < 3.9 ? 1 : 0.5; }
+  const SNAKE_PERIOD = 3.6, UFALL_PERIOD = 3.2;
+  function snakeState(r, c) { const ph = (gameTime + c * 0.71 + r * 0.5) % SNAKE_PERIOD; return ph < 2.2 ? 0 : ph < 2.8 ? 0.5 : 1; }
+  function ufallState(r, c) { const ph = (gameTime + c * 0.47 + r * 0.3) % UFALL_PERIOD; return ph < 1.6 ? 0 : ph < 2.1 ? 0.5 : 1; }
   function curtainState(r, c) { const ph = (gameTime + c * 0.61 + r * 0.3) % CURTAIN_PERIOD; return ph < 1.8 ? 0 : ph < 2.3 ? 0.5 : 1; }
   function fireLevel(r, c) {
     const ph = (gameTime + c * 0.53) % 3.4;
@@ -1223,6 +1311,35 @@
       const ln = lanterns.get(key(r, cc));
       if (ln && !ln.lit && near(cc, 22)) { ln.lit = true; SND.play('ignite'); spark(cc * TW + 20, e.y - 40, 18, '#ffb347', 90, 0.8, -60); onceHint('lantern', null, { dur: 3 }); }
     }
+    // v5: жемчуг, части карты, сундук
+    if ((grounded || e.st === 'air') && near(c, 15)) {
+      if (ch === 'u') { setCell(r, c, '_'); e.pearls = (e.pearls || 0) + 1; addCoins(3); SND.play('pearl'); spark(c * TW + 20, e.y - 14, 14, '#fdf6ff', 70, 0.7, 40); onceHint('pearl', null, { dur: 4 }); }
+      else if (ch === 'j') { setCell(r, c, '_'); e.maps = (e.maps || 0) + 1; SND.play('mapPiece'); spark(c * TW + 20, e.y - 30, 14, '#ffe9a8', 70, 0.7, 40); showMsg(tr('mapPiece')(e.maps, mapTotal), 2.5); }
+    }
+    if (chestObj && !chestObj.open && grounded && r === chestObj.r && near(chestObj.c, 26)) {
+      if ((e.maps || 0) >= mapTotal) { chestObj.open = true; SND.play('chest'); addCoins(25); flash = -0.5; spark(chestObj.c * TW + 20, e.y - 30, 34, '#ffd23f', 120, 1.1, 60); }
+      else onceHint('needMap', null, { dur: 4 });
+    }
+    // твёрдый берег запоминается: сюда вынесет течение
+    if (grounded && ['stand', 'run', 'walk'].includes(e.st) && near(c, 12) && isFloor(r, c) && !'OUnJ~^cv'.includes(ch)) e.safe = { x: c * TW + 20, y: (r + 1) * TH };
+    if (ch === 'O' && grounded) onceHint('pad', null, { dur: 4.5 });
+    // лист-батут: с разбега подбрасывает на ярус выше
+    if (ch === 'J' && e.st === 'run' && near(c, 9)) { bounce(e, r, c); return; }
+    // змея в кустах: шуршит, потом бросается
+    if (ch === 'n' && near(c, 22)) onceHint('snake', null, { dur: 5 });
+    if (ch === 'n' && grounded && near(c, 14) && snakeState(r, c) === 1 && e.inv <= 0 && e.st !== 'dead') {
+      const back = e.vx ? -Math.sign(e.vx) : -e.face;
+      SND.play('hiss'); hurt(e, 1, 'fire', 0); moveX(e, back * 28); spark(c * TW + 20, e.y - 20, 12, '#9be564', 90, 0.5, 200);
+      if (e.st !== 'dead') { e.inv = 1.2; if (e.st === 'run') setSt(e, 'stand'); }
+    }
+    // водопад: в момент «прилива» сталкивает назад, но не ранит
+    if (ch === 'U' && near(c, 22)) onceHint('waterfall', null, { dur: 5 });
+    if (e.pushCd > 0) e.pushCd -= dt;
+    if (ch === 'U' && grounded && near(c, 16) && ufallState(r, c) === 1 && !(e.pushCd > 0) && e.st !== 'dead') {
+      const back = e.vx ? -Math.sign(e.vx) : -e.face;
+      SND.play('surge'); e.pushCd = 0.7; spark(c * TW + 20, e.y - 20, 16, '#e6fbff', 90, 0.5, 200);
+      moveX(e, back * 30); if (['run', 'walk', 'skid'].includes(e.st)) { e.vx = 0; setSt(e, 'stand'); }
+    }
     // крокодил под мостком: щёлкает по ритму, не убивает, а кусает и отбрасывает
     if (ch === 'c' && near(c, 18)) onceHint('croc', null, { dur: 5 });
     if (ch === 'c' && grounded && near(c, 14) && crocState(r, c) === 1 && e.inv <= 0 && e.st !== 'dead') {
@@ -1245,6 +1362,11 @@
       for (let cc = c - 1; cc <= c + 1; cc++) {
         const ru = runes.get(key(r, cc));
         if (ru && !ru.solved && Math.abs(e.x - (cc * TW + 20)) < 30 && (cc * TW + 20 - e.x) * e.face > 0) { e.vx = 0; setSt(e, 'stand'); openQuiz('rune', { rune: ru }); return; }
+        const np = npcs.get(key(r, cc));
+        if (np && !np.done && Math.abs(e.x - (cc * TW + 20)) < 30 && (cc * TW + 20 - e.x) * e.face > 0) {
+          e.vx = 0; setSt(e, 'stand'); np.talk = 1.5; SND.play(np.type === 'parrot' ? 'parrot' : 'dombra');
+          openQuiz('npc', { npc: np }); return;
+        }
       }
     }
     if (e.quizCd > 0) e.quizCd -= dt;
@@ -1353,6 +1475,35 @@
       el.trumpet = tr0;
     }
     for (const [, m] of monkeys) m.t += dt;
+    // v5: крабы ходят по берегу и щиплют, кувшинки и плоты тонут под ногами
+    const p = player;
+    for (const cb of crabs) {
+      if (!cb.alive) { cb.dying += dt; continue; }
+      cb.ph += dt;
+      const nx = cb.x + cb.face * 28 * dt, ahead = colOf(nx + cb.face * 14);
+      if (!isFloor(cb.r, ahead) || 'OR'.includes(cellAt(cb.r, ahead)) || gateBlocks(cb.r, ahead)) cb.face = -cb.face; else cb.x = nx;
+      if (p.st !== 'dead' && onGround(p) && rowOf(p.y) === cb.r && Math.abs(p.x - cb.x) < 15 && p.inv <= 0) {
+        SND.play('crab'); hurt(p, 1, 'fire', 0); moveX(p, Math.sign(p.x - cb.x || 1) * 30);
+        if (p.st !== 'dead') { p.inv = 1.2; if (p.st === 'run') setSt(p, 'stand'); }
+        onceHint('crab', null, { dur: 4.5 });
+      }
+      if (p.st === 'strike' && p.t > 0.08 && rowOf(p.y) === cb.r && (cb.x - p.x) * p.face > 0 && Math.abs(cb.x - p.x) < 42) killCrab(cb);
+    }
+    for (const [, pd] of pads) {
+      const on = p.st !== 'dead' && onGround(p) && rowOf(p.y) === pd.r && colOf(p.x) === pd.c;
+      if (pd.st === 'up') { if (on) { pd.load += dt; if (pd.load > (theme.out === 'island' ? 1.3 : 0.8)) { pd.st = 'sinking'; SND.play('splash'); } } else pd.load = Math.max(0, pd.load - dt); }
+      else if (pd.st === 'sinking') { pd.sink = Math.min(1, pd.sink + dt / 0.45); if (pd.sink >= 1) { pd.st = 'down'; pd.t = 1.8; grid[pd.r][pd.c] = 'R'; } }
+      else if (pd.st === 'down') { pd.t -= dt; if (pd.t <= 0) pd.st = 'rising'; }
+      else { pd.sink = Math.max(0, pd.sink - dt / 0.6); if (pd.sink < 0.5) grid[pd.r][pd.c] = 'O'; if (pd.sink <= 0) { pd.st = 'up'; pd.load = 0; } }
+    }
+    for (const [k, v] of leafSquash) { if (v - dt * 2.5 <= 0) leafSquash.delete(k); else leafSquash.set(k, v - dt * 2.5); }
+    for (const [, n] of npcs) if (n.talk > 0) n.talk -= dt;
+    // салют над Дворцом песен, когда музыка вернулась
+    if (theme.out === 'palace' && task && task.complete) {
+      fwT -= dt;
+      if (fwT <= 0) { fwT = rand(0.45, 1.0); fireworks.push({ x: rand(40, RW - 40), y: rand(26, 90), t: 0, col: ['#ffd23f', '#7de2fc', '#ff5d8f', '#9be564', '#c77dff'][Math.floor(Math.random() * 5)] }); if (Math.random() < 0.5) SND.play('firework'); }
+    }
+    for (let i = fireworks.length - 1; i >= 0; i--) { fireworks[i].t += dt / 1.6; if (fireworks[i].t >= 1) fireworks.splice(i, 1); }
     // искры факелов и пузырьки зелий в текущей комнате
     if (Math.random() < 0.25) {
       const rx = curRoom.x * 12, ry = curRoom.y * 3;
@@ -1565,14 +1716,19 @@
     // полы (статичные)
     for (let rr = -1; rr < 3; rr++) for (let cc = -1; cc <= 12; cc++) {
       const r = r0 + rr, col = c0 + cc, ch = cellAt(r, col);
-      if (isFloor(r, col) && !'~prPc'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
+      if (isFloor(r, col) && !'~prPcO'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
     }
     // растения на полу: кактусы в оазисе, розы в зверинце, сугробы в зимнем саду, цветы в Лунном саду
-    const kind = th.out === 'oasis' ? 'cactus' : th.out === 'zoo' ? 'rose' : th.out === 'winter' ? 'snow' : levelIdx === 2 ? 'bush' : null;
+    const kind = { oasis: 'cactus', zoo: 'rose', winter: 'snow', jungle: 'fern', river: 'reed', island: 'starfish', palace: 'tulip' }[th.out] || (levelIdx === 2 ? 'bush' : null);
+    // лианы свисают с кладки в джунглях
+    if (th.out === 'jungle') for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
+      const r = r0 + rr, col = c0 + cc;
+      if (isWall(r - 1, col) && !isWall(r, col) && hash(col * 3, r * 5) < 0.3) PR.liana(g, cc * TW + 10 + hash(r, col * 2) * 20, rr * TH - 2, 22 + hash(col, r * 3) * 26, 0, col);
+    }
     if (kind) for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
       const r = r0 + rr, col = c0 + cc;
       if (cellAt(r, col) !== '_' || hash(col * 7 + 3, r * 11) > 0.2) continue;
-      if (!isFloor(r, col - 1) || !isFloor(r, col + 1)) continue;
+      if (!isFloor(r, col - 1) || !isFloor(r, col + 1) || 'RO'.includes(cellAt(r, col - 1)) || 'RO'.includes(cellAt(r, col + 1))) continue;
       PR.plant(g, hash(col, r) > 0.5 && kind === 'cactus' ? 'bush' : kind, cc * TW + 14 + hash(r, col) * 12, (rr + 1) * TH - 6, col, 0);
     }
   }
@@ -1648,6 +1804,21 @@
       g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x + 6, fr - 4, 10, 1); g.fillRect(x + 22, fr - 8, 7, 1);
       g.fillStyle = 'rgba(120,200,255,0.55)'; g.fillRect(x, fr, TW, 9);
       g.fillStyle = 'rgba(230,248,255,0.9)'; for (let i = 0; i < 4; i++) g.fillRect(x + 3 + i * 10, fr + 9, 2, 3 + (i % 2) * 3);
+    } else if (th.out === 'jungle') { // мох свисает с края плит
+      g.fillStyle = 'rgba(90,170,70,0.9)';
+      for (let i = 0; i < 5; i++) { const v = hash(col * 5 + i, r); g.beginPath(); g.ellipse(x + 4 + i * 8 + v * 3, fr + 1, 3.5, 2 + v * 3, 0, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = 'rgba(150,220,110,0.6)'; g.fillRect(x + 2, fr - 3, TW - 4, 1.5);
+    } else if (th.out === 'island') { // песок: рябь и ракушки
+      g.strokeStyle = 'rgba(160,120,60,0.35)'; g.lineWidth = 0.8;
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 4 + i * 2, fr - 3 - i * 3); g.quadraticCurveTo(x + 20, fr - 5 - i * 3, x + 36 + i * 2, fr - 3 - i * 3); g.stroke(); }
+      if (hash(col, r * 3) > 0.7) { g.fillStyle = '#fff4e6'; g.beginPath(); g.ellipse(x + 10 + hash(r, col) * 20, fr - 5, 2.2, 1.5, 0, 0, Math.PI * 2); g.fill(); }
+    } else if (th.out === 'palace') { // мрамор с золотой каймой и орнаментом
+      g.fillStyle = 'rgba(255,215,90,0.9)'; g.fillRect(x, fr + 1, TW, 1.2); g.fillRect(x, fr + 7, TW, 1);
+      g.fillStyle = 'rgba(255,215,90,0.55)'; g.beginPath(); g.moveTo(x + 20, fr + 2.5); g.lineTo(x + 23, fr + 4.5); g.lineTo(x + 20, fr + 6.5); g.lineTo(x + 17, fr + 4.5); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(160,120,200,0.35)'; g.lineWidth = 0.7; g.beginPath(); g.moveTo(x + 6 + hash(col, r) * 10, fr - 2); g.lineTo(x + 18 + hash(r, col) * 14, fr - 8); g.stroke();
+    } else if (th.out === 'river') { // мокрый камень: блики
+      g.fillStyle = 'rgba(220,250,255,0.45)'; g.fillRect(x + 5 + hash(col, r) * 10, fr - 4, 8, 1); g.fillRect(x + 22, fr - 8, 6, 1);
+      g.fillStyle = 'rgba(70,140,90,0.6)'; g.fillRect(x, fr + 6, TW, 2);
     } else if (th.snow) { // снежная шапка на плитах
       g.fillStyle = '#f7fbff';
       g.beginPath(); g.moveTo(x, fr + 1); g.lineTo(x + DX, fr - DY); g.lineTo(x + TW + DX, fr - DY); g.lineTo(x + TW, fr + 1);
@@ -1719,7 +1890,31 @@
         if (ch === 'P') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,210,63,${0.25 + 0.15 * Math.sin(gameTime * 4)})`; ctx.beginPath(); ctx.ellipse(x + 22, py - 3, 16, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       }
       if (ch === 'c' && rr >= 0) PR.crocodile(ctx, x + 20, yF, gameTime, crocState(r, col), col);
+      if ((ch === 'R' || ch === 'O') && rr >= 0) {
+        const pd = pads.get(key(r, col));
+        PR.water(ctx, x + 20, yF, gameTime, theme.out === 'island' ? 'sea' : 'river', col, !'RO'.includes(cellAt(r, col - 1)), !'RO'.includes(cellAt(r, col + 1)));
+        if (pd) PR.pad(ctx, x + 20, yF, gameTime, theme.out === 'island' ? 'raft' : 'lily', pd.sink, col);
+      }
       if (rr < 0) continue;
+      if (ch === 'U') PR.waterfall(ctx, x + 20, yTop, yF, gameTime, ufallState(r, col), col);
+      if (ch === 'J') PR.leafPad(ctx, x + 20, yF, gameTime, leafSquash.get(key(r, col)) || 0);
+      if (ch === 'n') PR.snakeBush(ctx, x + 20, yF, gameTime, snakeState(r, col), col);
+      if (ch === 'L') PR.liana(ctx, x + 26, yTop, 50, gameTime, col);
+      if (ch === 'N') PR.fountain(ctx, x + 20, yF, gameTime, col);
+      if (ch === 'u') PR.pearl(ctx, x + 20, yF, gameTime);
+      if (ch === 'j') PR.mapPiece(ctx, x + 20, yF - 18, gameTime, col);
+      if (ch === 'X') PR.chest(ctx, x + 20, yF, gameTime, chestObj && chestObj.open);
+      if (ch === 'q' || ch === 'm') {
+        const np = npcs.get(key(r, col)), face = player && player.x > x + 20 ? 1 : -1;
+        if (ch === 'q') { PR.perch(ctx, x + 20, yF); PR.parrot(ctx, x + 20, yF - 46, gameTime, face, 1.15, np && np.talk > 0, np ? np.kind : 0); }
+        else PR.musician(ctx, x + 20, yF, gameTime, np ? np.kind : 'dombra', !!(np && np.done), face);
+        if (np && !np.done) { // облачко с вопросом
+          const bx = x + 20 + 12, by = yF - (ch === 'q' ? 72 : 52) + Math.sin(gameTime * 3) * 1.5;
+          ctx.fillStyle = 'rgba(255,248,231,0.94)'; roundRect(bx - 7, by - 8, 14, 14, 5); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(bx - 5, by + 5); ctx.lineTo(bx - 9, by + 10); ctx.lineTo(bx - 1, by + 5); ctx.fill();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#b5172f'; ctx.fillText('?', bx, by - 0.5);
+        } else if (np && np.done && ch === 'q') PR.glowAt(ctx, x + 20, yF - 46, 18, 'rgba(160,255,140,0.25)');
+      }
       if (ch === 'Y') drawTree(x + 20, yF, r, col);
       if (ch === 'M') {
         const top = PR.palm(ctx, x + 20, yF - 4, 64, col, gameTime, false), m = monkeys.get(key(r, col));
@@ -1762,6 +1957,8 @@
   // дерево по теме уровня: пальма (оазис, зверинец), ель (зимний сад), цветущее дерево (остальные)
   function drawTree(x, yF, r, col) {
     if (theme.out === 'winter') { PR.fir(ctx, x, yF - 4, 58, col, gameTime); return; }
+    if (theme.out === 'jungle' || theme.out === 'river') { PR.jungleTree(ctx, x, yF - 2, theme.out === 'jungle' ? 72 : 60, col, gameTime); return; }
+    if (theme.out === 'palace') { PR.cypress(ctx, x, yF - 2, 46 + hash(col, r) * 10, col); return; }
     if (theme.out) { PR.palm(ctx, x, yF - 4, 58 + hash(col, r) * 8, col, gameTime, false); return; }
     ctx.fillStyle = '#4a2e1a'; ctx.fillRect(x - 2.5, yF - 30, 5, 26);
     const cols = ['#ff5d8f', '#f9f871', '#7de2fc', '#c77dff'];
@@ -2011,6 +2208,14 @@
     if (pet && pet.kind === 'monkey') PR.monkey(ctx, pet.x, pet.y - 16 - pet.hop, gameTime, 1, pet.face, 0.7);
     drawEntity(player);
     if (pet && pet.kind === 'eagle') PR.eagle(ctx, pet.x, pet.y, gameTime, pet.face);
+    if (pet && pet.kind === 'parrot') PR.parrot(ctx, pet.x, pet.y, gameTime, pet.face, 0.8, true, 0);
+    for (const cb of crabs) {
+      if (!cb.alive && cb.dying > 1.2) continue;
+      if (Math.floor(cb.x / RW) !== rx || Math.floor((cb.y - 30) / RH) !== ry) continue;
+      ctx.save(); if (!cb.alive) { ctx.globalAlpha = Math.max(0, 1 - cb.dying); ctx.translate(cb.x, cb.y - 4); ctx.scale(1, -1); ctx.translate(-cb.x, -cb.y + 4); }
+      PR.crab(ctx, cb.x, cb.y, gameTime, cb.face, cb.alive ? cb.ph : 0, 1.1); ctx.restore();
+    }
+    for (const fw of fireworks) PR.firework(ctx, rx * RW + fw.x, ry * RH + fw.y, fw.t, fw.col);
     for (const f of freed) { // освобождённый зверь: крылатые взлетают, остальные убегают
       const fly = f.kind === 'tulpar' || f.kind === 'samruk', k = f.t;
       const fx = f.x + f.dir * k * (fly ? 50 : 110), fy = f.y - (fly ? k * k * 22 + k * 20 : Math.abs(Math.sin(k * 8)) * 6);
@@ -2115,6 +2320,7 @@
       let ix = tx + 50;
       if (player.fruit > 0) { PR.fruit(ctx, ix, hy, 0); text('×' + player.fruit, ix + 6, hy + 0.5, 9, '#ffb3b3', true, 'left'); ix += 26; }
       if (player.keys > 0) { PR.keyItem(ctx, ix, hy - 2, 0); text('×' + player.keys, ix + 9, hy + 0.5, 9, '#ffe08a', true, 'left'); }
+      if (task.type === 'treasure' && player.maps > 0 && !(chestObj && chestObj.open)) { PR.mapPiece(ctx, ix + 4, hy, 0, 0); text(`${player.maps}/${mapTotal}`, ix + 14, hy + 0.5, 9, '#ffe9a8', true, 'left'); }
       ctx.textAlign = 'center';
     }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -2132,6 +2338,10 @@
     if (type === 'coins') PR.coin(ctx, x, y, 0);
     else if (type === 'fruit') PR.fruit(ctx, x, y, 0);
     else if (type === 'cages') PR.keyItem(ctx, x, y - 2, 0);
+    else if (type === 'parrots') PR.parrot(ctx, x, y + 1, 0, 1, 0.55, false, 0);
+    else if (type === 'pearls') { PR.glowAt(ctx, x, y, 8, 'rgba(255,240,255,0.5)'); ctx.fillStyle = '#fdf6ff'; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, Math.PI * 2); ctx.fill(); }
+    else if (type === 'treasure') { ctx.translate(x, y + 5); ctx.scale(0.42, 0.42); PR.chest(ctx, 0, 0, 0, false); }
+    else if (type === 'musicians') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(x - 1, y + 3, 3, 2.2, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(x + 1.2, y - 5, 1.3, 8); ctx.fillRect(x + 1.2, y - 5, 4, 1.5); }
     else if (type === 'lanterns') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(x, y, 3, 5, 0, 0, Math.PI * 2); ctx.fill(); PR.glowAt(ctx, x, y, 10, 'rgba(255,180,80,0.5)'); }
     else if (type === 'guards') { ctx.strokeStyle = '#e9eef7'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.stroke(); ctx.strokeStyle = '#ffcf40'; ctx.beginPath(); ctx.moveTo(x - 5, y + 1); ctx.lineTo(x - 1, y + 5); ctx.stroke(); }
     else { ctx.fillStyle = '#f4e4bc'; ctx.fillRect(x - 5, y - 4, 10, 8); ctx.fillStyle = '#d9c08a'; ctx.fillRect(x - 6, y - 5, 2, 10); ctx.fillRect(x + 4, y - 5, 2, 10); }
@@ -2340,6 +2550,17 @@
       else { player.hp = Math.max(1, player.hp - 1); flash = 0.25; SND.play('hurt'); player.quizCd = 1.2; moveX(player, -player.face * 16); }
       return;
     }
+    if (ov.kind === 'npc') {
+      overlay = null;
+      const np = ov.npc;
+      if (ok) {
+        np.done = true; np.talk = 2.5; addCoins(10); if (timed) timeLeft += 10;
+        SND.play(np.type === 'parrot' ? 'parrot' : np.kind === 'kobyz' ? 'kobyzRiff' : np.kind === 'sybyzgy' ? 'sybyzgy' : 'dombra');
+        spark(np.c * TW + 20, (np.r + 1) * TH - 50, 22, np.type === 'parrot' ? '#9be564' : '#ffd23f', 90, 0.9, 0);
+        showMsg(tr(np.type === 'parrot' ? 'parrotThanks' : 'musicianThanks'), 2.5);
+      } else { player.quizCd = 2.5; showMsg(tr('npcTryAgain'), 2.2); moveX(player, -player.face * 12); }
+      return;
+    }
     if (ov.kind === 'boss') {
       overlay = null;
       const b = ov.boss;
@@ -2479,7 +2700,7 @@
       return;
     }
     // вопросы
-    const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}` };
+    const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}`, npc: ov.npc ? tr(ov.npc.type === 'parrot' ? 'parrotTitle' : 'musicianTitle')(I18N[lang].npcNames[ov.npc.type === 'parrot' ? ov.npc.kind : ov.npc.kind]) : '' };
     text(titles[ov.kind], cx, 42, 13, ov.kind === 'boss' ? '#ff8fd0' : '#7de2fc', true);
     if (ov.stage === 'done') {
       text(tr('reviewResult')(ov.correct, ov.total), cx, 84, 13, '#ffffff', true);
@@ -2553,7 +2774,8 @@
   }
   function continueGame(s) {
     if (!s.v && s.level === 4) s.level = LEVELS.length - 1; // старое сохранение: башня была пятым уровнем
-    s.v = 4;
+    else if (s.v === 4 && s.level === 7) s.level = LEVELS.length - 1; // версия 4: башня была восьмым уровнем
+    s.v = 5;
     if (s.target && s.target !== lang) target = s.target;
     SND.stopMusic(); timeLeft = s.time || TIME_TOTAL; levelStart = s; scene = 'game'; paused = false; lastMinuteShown = -1;
     loadLevel(s.level, s);
@@ -2928,7 +3150,148 @@
       ctx.fillStyle = `rgba(255,255,255,${0.4 + p.s * 0.6})`; ctx.beginPath(); ctx.arc(p.x, p.y, Math.min(3, 0.6 + p.s * 1.6), 0, Math.PI * 2); ctx.fill();
     }
   }
-  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dOasis, scene3dZoo, scene3dWinter, scene3dTower];
+  // 7 — Изумрудные джунгли: камера идёт по тропе между деревьями-великанами, летят попугаи
+  function scene3dJungle(t) {
+    skyGrad('#0b2a1c', '#1f6b45', '#2f8a4f');
+    const cam = { x: Math.sin(t * 0.35) * 18, y: -52, z: t * 34, f: 230, hy: 132 };
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 5; i++) { const lx = VW * (0.15 + i * 0.18) + Math.sin(t * 0.3 + i) * 10; ctx.fillStyle = 'rgba(230,255,160,0.06)'; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + 22, 0); ctx.lineTo(lx + 90, H); ctx.lineTo(lx + 40, H); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    ctx.fillStyle = '#163d22'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    // тропа
+    const sp = 50, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 18; k >= 0; k--) {
+      const z0 = base + k * sp, z1 = z0 + sp, fade = clamp(1 - k / 18, 0, 1);
+      quad(P3(cam, -40, 0, z0), P3(cam, 40, 0, z0), P3(cam, 40, 0, z1), P3(cam, -40, 0, z1), shade('#8a6a3a', -0.55 + fade * 0.45));
+    }
+    // деревья, папоротники и лианы
+    const objs = [];
+    for (let i = 0; i < 30; i++) for (const side of [-1, 1]) {
+      const z0 = i * 45 + hash(i, side + 3) * 30, z = cam.z + 30 + (((z0 - cam.z) % 1350) + 1350) % 1350;
+      objs.push({ x: side * (70 + hash(i, side) * 120), z, seed: i * 3 + side, kind: hash(side, i) < 0.55 ? 'tree' : 'fern' });
+    }
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) {
+      const p = P3(cam, o.x, 0, o.z); if (!p || p.x < -120 || p.x > VW + 120) continue;
+      const fog = clamp((o.z - cam.z) / 1300, 0, 1);
+      ctx.save(); ctx.globalAlpha = 1 - fog * 0.6; ctx.translate(p.x, p.y); ctx.scale(p.s * 1.6, p.s * 1.6);
+      if (o.kind === 'tree') PR.jungleTree(ctx, 0, 0, 90, o.seed, t); else PR.plant(ctx, 'fern', 0, 0, o.seed, t);
+      ctx.restore();
+    }
+    for (let i = 0; i < 9; i++) { const lx = hash(i, 4) * VW + Math.sin(t + i) * 6; PR.liana(ctx, lx, 0, 40 + hash(4, i) * 60, t, i); }
+    // попугаи пролетают через кадр
+    for (let i = 0; i < 4; i++) {
+      const k = (t * 0.12 + i * 0.27) % 1, px = -30 + k * (VW + 60), py = 50 + i * 22 + Math.sin(t * 3 + i) * 8;
+      PR.parrot(ctx, px, py, t, 1, 1.4 - i * 0.15, true, i);
+    }
+    // светлячки
+    for (let i = 0; i < 40; i++) { const fx = hash(i, 9) * VW + Math.sin(t + i) * 10, fy = 60 + hash(9, i) * (H - 80) + Math.cos(t * 0.8 + i) * 8, a = 0.4 + 0.6 * Math.abs(Math.sin(t * 2 + i)); glow(fx, fy, 6, `rgba(220,255,120,${a * 0.5})`); }
+  }
+  // 8 — Река водопадов: полёт над рекой к огромному водопаду с радугой
+  function scene3dRiver(t) {
+    skyGrad('#3f8fc8', '#a9e0f2', '#3f8f7a');
+    const cam = { x: Math.sin(t * 0.25) * 20, y: -40, z: t * 45, f: 230, hy: 120 };
+    // горы и водопад вдали
+    for (let l = 0; l < 2; l++) { ctx.fillStyle = l ? '#4f7f86' : '#86b5cc'; ctx.beginPath(); ctx.moveTo(0, cam.hy); for (let x = 0; x <= VW; x += 20) ctx.lineTo(x, 50 + l * 30 + Math.abs(Math.sin((x + l * 90) * 0.013)) * 40); ctx.lineTo(VW, cam.hy); ctx.fill(); }
+    const fx = VW / 2 - cam.x * 0.2;
+    const fg = ctx.createLinearGradient(fx - 40, 0, fx + 40, 0); fg.addColorStop(0, 'rgba(210,245,255,0.5)'); fg.addColorStop(0.5, 'rgba(245,253,255,0.95)'); fg.addColorStop(1, 'rgba(210,245,255,0.5)');
+    ctx.fillStyle = fg; ctx.fillRect(fx - 40, 50, 80, cam.hy - 46);
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; for (let i = 0; i < 9; i++) { const off = (t * 80 + i * 13) % 30; ctx.beginPath(); ctx.moveTo(fx - 36 + i * 9, 50 + off); ctx.lineTo(fx - 36 + i * 9, cam.hy - 10); ctx.stroke(); }
+    glow(fx, cam.hy - 4, 90, 'rgba(255,255,255,0.45)');
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.lineWidth = 5;
+    ['#ff5d5d', '#ffb347', '#ffe066', '#7dd87d', '#6ab0ff', '#b38cff'].forEach((c, i) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.arc(fx + 40, cam.hy + 20, 120 - i * 6, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); });
+    ctx.restore();
+    // вода в перспективе
+    const sp = 40, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 22; k >= 0; k--) {
+      const z0 = base + k * sp, z1 = z0 + sp, fade = clamp(1 - k / 22, 0, 1);
+      quad(P3(cam, -400, 0, z0), P3(cam, 400, 0, z0), P3(cam, 400, 0, z1), P3(cam, -400, 0, z1), (k + Math.floor(z0 / sp)) % 2 ? shade('#1f8f9a', -0.3 + fade * 0.2) : shade('#2aa3a8', -0.3 + fade * 0.2));
+      for (let j = 0; j < 3; j++) { const p = P3(cam, (hash(j, Math.floor(z0 / sp)) - 0.5) * 300, 0, z0 + 10); if (p) { ctx.fillStyle = 'rgba(230,255,255,0.6)'; ctx.fillRect(p.x - 6 * p.s, p.y, 12 * p.s, 1); } }
+    }
+    // берега с камышом
+    for (const side of [-1, 1]) for (let k = 0; k < 14; k++) {
+      const z = Math.floor(cam.z / 70) * 70 + k * 70 + (side > 0 ? 35 : 0), p = P3(cam, side * 180, 0, z); if (!p) continue;
+      ctx.fillStyle = shade('#3f8f4a', -0.4 + clamp(1 - k / 14, 0, 1) * 0.3); ctx.beginPath(); ctx.ellipse(p.x + side * 40 * p.s, p.y, 70 * p.s, 14 * p.s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.8, p.s * 1.8); PR.plant(ctx, 'reed', 0, 2, k, t); ctx.restore();
+    }
+    // кувшинки и выпрыгивающие рыбы
+    for (let i = 0; i < 16; i++) {
+      const z = cam.z + 40 + (((hash(i, 1) * 900 - cam.z * 0.0) % 900 + 900 - (cam.z % 900)) % 900), p = P3(cam, (hash(1, i) - 0.5) * 260, 0, z); if (!p || p.s < 0.15) continue;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.6, p.s * 1.6); PR.pad(ctx, 0, 6, t, 'lily', 0, i); ctx.restore();
+    }
+    for (let i = 0; i < 3; i++) { const k = (t * 0.4 + i * 0.33) % 1; if (k < 0.3) PR.fishJump(ctx, VW * (0.25 + i * 0.25), 190, k / 0.3, i % 2 ? '#ff9f1c' : '#ffd23f'); }
+    // брызги-туман
+    for (let i = 0; i < 50; i++) { const life = (t * 0.3 + hash(i, 3)) % 1; ctx.fillStyle = `rgba(255,255,255,${0.5 - life * 0.5})`; ctx.fillRect(fx + (hash(3, i) - 0.5) * 160 * life, cam.hy - 10 - life * 40, 1.5, 1.5); }
+  }
+  // 9 — Черепаший остров: камера плывёт к острову, рядом черепаха и дельфины
+  function scene3dIsland(t) {
+    skyGrad('#2b8fd6', '#8fd8f2', '#ffe7b8');
+    const sx = VW * 0.25; glow(sx, 60, 70, 'rgba(255,245,200,0.5)'); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(sx, 60, 16, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) { const cx = ((i * 160 + t * 8) % (VW + 120)) - 60, cy = 30 + (i % 3) * 14; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.ellipse(cx, cy, 34, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(cx + 18, cy - 6, 20, 8, 0, 0, Math.PI * 2); ctx.fill(); }
+    const cam = { x: Math.sin(t * 0.2) * 30, y: -36, z: t * 30, f: 230, hy: 128 };
+    ctx.fillStyle = '#1f9fc0'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    // остров приближается
+    const iz = Math.max(160, 900 - t * 30), ip = P3({ x: cam.x, y: cam.y, z: 0, f: cam.f, hy: cam.hy }, 0, 0, iz);
+    if (ip) {
+      const s = ip.s;
+      ctx.fillStyle = '#f0d898'; ctx.beginPath(); ctx.ellipse(ip.x, ip.y, 260 * s, 26 * s, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#3f9e5a'; ctx.beginPath(); ctx.ellipse(ip.x + 10 * s, ip.y - 8 * s, 170 * s, 50 * s, 0, Math.PI, 0); ctx.fill();
+      for (let k = 0; k < 6; k++) { ctx.save(); ctx.translate(ip.x - 150 * s + k * 60 * s, ip.y - 6 * s); ctx.scale(s * 2, s * 2); PR.palm(ctx, 0, 0, 60 + hash(k, 2) * 20, k, t, false); ctx.restore(); }
+      ctx.save(); ctx.translate(ip.x + 60 * s, ip.y - 6 * s); ctx.scale(s * 1.6, s * 1.6); PR.chest(ctx, 0, 0, t, true); ctx.restore();
+    }
+    // волны
+    const sp = 36, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 20; k >= 0; k--) {
+      const z0 = base + k * sp; const pts = [];
+      for (let x = -500; x <= 500; x += 50) { const p = P3(cam, x, Math.sin(x * 0.02 + t * 2 + z0 * 0.05) * 4, z0); if (p) pts.push(p); }
+      if (pts.length < 2) continue;
+      const fade = clamp(1 - k / 20, 0, 1);
+      ctx.strokeStyle = `rgba(230,255,255,${0.2 + fade * 0.5})`; ctx.lineWidth = 0.6 + fade * 1.6;
+      ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+    }
+    // черепаха и дельфин
+    const tp = P3(cam, -60 + Math.sin(t * 0.5) * 30, 0, cam.z + 120);
+    if (tp) PR.turtle(ctx, tp.x, tp.y, t, 1, tp.s * 2.2);
+    const dk = (t * 0.3) % 1;
+    if (dk < 0.5) { const dx = VW * 0.7, dy = 170 - Math.sin(dk * 2 * Math.PI) * 30; ctx.save(); ctx.translate(dx + dk * 80, dy); ctx.rotate(-0.6 + dk * 2.4); ctx.fillStyle = '#5a7f9e'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(-2, -5); ctx.lineTo(-6, -12); ctx.lineTo(3, -5); ctx.fill(); ctx.beginPath(); ctx.moveTo(-17, 0); ctx.lineTo(-24, -5); ctx.lineTo(-24, 5); ctx.fill(); ctx.restore(); }
+    // чайки
+    ctx.strokeStyle = 'rgba(60,60,70,0.7)'; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 6; i++) { const gx = ((i * 90 + t * 24) % (VW + 40)) - 20, gy = 70 + hash(i, 8) * 40 + Math.sin(t * 2 + i) * 5, w = Math.sin(t * 7 + i) * 3; ctx.beginPath(); ctx.moveTo(gx - 6, gy - w); ctx.quadraticCurveTo(gx - 2, gy - 4, gx, gy); ctx.quadraticCurveTo(gx + 2, gy - 4, gx + 6, gy - w); ctx.stroke(); }
+  }
+  // 10 — Дворец песен: камера приближается к золотому дворцу, музыканты играют, гремит салют
+  function scene3dSongs(t) {
+    skyGrad('#120a3a', '#4a1f6e', '#d9774a'); stars(t, 80, 21);
+    for (let i = 0; i < 6; i++) { const k = (t * 0.45 + i / 6) % 1; PR.firework(ctx, hash(i, Math.floor(t * 0.45 + i / 6)) * VW, 30 + hash(Math.floor(t * 0.45 + i / 6), i) * 60, k, ['#ffd23f', '#7de2fc', '#ff5d8f', '#9be564', '#c77dff', '#ffffff'][i]); }
+    const cam = { x: Math.sin(t * 0.3) * 16, y: -50, z: t * 26, f: 230, hy: 140 };
+    // дворец на горизонте
+    const px = VW / 2 - cam.x * 0.1, base = cam.hy;
+    ctx.fillStyle = '#3a1f5a'; ctx.fillRect(px - 150, base - 50, 300, 50);
+    for (const [dx, w, h] of [[0, 80, 66], [-95, 44, 40], [95, 44, 40]]) {
+      ctx.fillStyle = '#e6b422'; ctx.beginPath(); ctx.moveTo(px + dx - w / 2, base - 50);
+      ctx.bezierCurveTo(px + dx - w * 0.62, base - 50 - h * 0.55, px + dx - w * 0.12, base - 50 - h * 0.8, px + dx, base - 50 - h);
+      ctx.bezierCurveTo(px + dx + w * 0.12, base - 50 - h * 0.8, px + dx + w * 0.62, base - 50 - h * 0.55, px + dx + w / 2, base - 50); ctx.fill();
+    }
+    for (const dx of [-165, 165]) { ctx.fillStyle = '#4a2a6e'; ctx.fillRect(px + dx - 7, base - 120, 14, 120); ctx.fillStyle = '#e6b422'; ctx.beginPath(); ctx.ellipse(px + dx, base - 122, 9, 11, 0, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = 0; i < 10; i++) { ctx.fillStyle = `rgba(255,${200 + hash(i, 2) * 40},120,${0.6 + 0.4 * Math.sin(t * 3 + i)})`; ctx.fillRect(px - 130 + i * 28, base - 34, 6, 14); }
+    glow(px, base - 60, 160, 'rgba(255,200,100,0.25)');
+    // мраморная аллея с фонтанами
+    const sp = 60, b0 = Math.floor(cam.z / sp) * sp;
+    for (let k = 16; k >= 0; k--) {
+      const z0 = b0 + k * sp, z1 = z0 + sp, fade = clamp(1 - k / 16, 0, 1);
+      quad(P3(cam, -220, 0, z0), P3(cam, 220, 0, z0), P3(cam, 220, 0, z1), P3(cam, -220, 0, z1), shade((k + Math.floor(z0 / sp)) % 2 ? '#e8dcf4' : '#c9b4de', -0.65 + fade * 0.5));
+    }
+    const objs = [];
+    for (let k = 0; k < 12; k++) for (const side of [-1, 1]) objs.push({ x: side * 120, z: b0 + k * sp + 30, kind: k % 3 === 0 ? 'fountain' : 'cypress', seed: k * 2 + side });
+    for (const [i, kind] of [[0, 'dombra'], [1, 'kobyz'], [2, 'sybyzgy']]) objs.push({ x: -60 + i * 60, z: cam.z + 260 - ((t * 26) % 60) * 0 + i * 10, kind: 'mus', mk: kind, seed: i });
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) {
+      const p = P3(cam, o.x, 0, o.z); if (!p || p.x < -80 || p.x > VW + 80) continue;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.s * 1.7, p.s * 1.7);
+      if (o.kind === 'fountain') PR.fountain(ctx, 0, 0, t, o.seed); else if (o.kind === 'cypress') PR.cypress(ctx, 0, 0, 60, o.seed); else PR.musician(ctx, 0, 0, t, o.mk, true, o.seed === 2 ? -1 : 1);
+      ctx.restore();
+    }
+  }
+  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dOasis, scene3dZoo, scene3dWinter, scene3dJungle, scene3dRiver, scene3dIsland, scene3dSongs, scene3dTower];
   function renderChapter() {
     ctx.setTransform(K, 0, 0, K, 0, 0); buttons.length = 0;
     const c = chapter; if (!c) return;
@@ -3079,6 +3442,7 @@
   function drawPetPreview(x, fy, t) {
     if (equip.pet === 'eagle') PR.eagle(ctx, x - 20, fy - 84 + Math.sin(t * 2) * 4, t, 1);
     else if (equip.pet === 'monkey') PR.monkey(ctx, x - 28, fy - 16 - Math.abs(Math.sin(t * 3)) * 3, t, 1, 1, 0.7);
+    else if (equip.pet === 'parrot') PR.parrot(ctx, x - 20, fy - 78 + Math.sin(t * 2) * 4, t, 1, 0.9, Math.sin(t * 1.3) > 0.6, 0);
   }
   function renderWardrobe() {
     ctx.setTransform(K, 0, 0, K, 0, 0); buttons.length = 0;
@@ -3201,7 +3565,8 @@
     newGame, loadLevel: (i) => loadLevel(i, { maxHp: 3, sword: true }), setLang, keys: kb,
     get overlay() { return overlay; }, answer, runes: () => [...runes.values()].map((r) => ({ c: r.c, open: +r.open.toFixed(2), solved: r.solved })), setTarget: (t) => { target = t; }, openTraining, scene: (s) => { scene = s; menuT = 0; }, chapter: (i) => startChapter(i, () => { scene = 'game'; loadLevel(i, { maxHp: 3, sword: true }); }), get track() { return SND.track; }, showGoalHint,
     get coins() { return wallet; }, addCoins, get task() { return task && { type: task.type, complete: task.complete, progress: taskProgress() }; }, openBuild, buildPick, setFx: (m) => { fxMode = m; },
-    get equip() { return equip; }, wardAct: (cat, id) => wardAct({ cat, id, price: (cat === 'skin' ? SKINS : cat === 'trail' ? TRAILS : PETS)[id].price }), irisT: () => irisT, setGameTime: (t) => { gameTime = t; }
+    get equip() { return equip; }, wardAct: (cat, id) => wardAct({ cat, id, price: (cat === 'skin' ? SKINS : cat === 'trail' ? TRAILS : PETS)[id].price }), irisT: () => irisT, setGameTime: (t) => { gameTime = t; },
+    v5: () => ({ npcs: [...npcs.values()].map((n) => ({ r: n.r, c: n.c, type: n.type, kind: n.kind, done: n.done })), crabs: crabs.map((c) => ({ x: Math.round(c.x), r: c.r, alive: c.alive })), pads: [...pads.values()].map((d) => ({ r: d.r, c: d.c, st: d.st, sink: +d.sink.toFixed(2) })), chest: chestObj && chestObj.open, pearls: player.pearls, maps: player.maps, pearlTotal, mapTotal, safe: player.safe, fireworks: fireworks.length, cell: (r, c) => cellAt(r, c) })
   };
 
   window.addEventListener('resize', resize);
