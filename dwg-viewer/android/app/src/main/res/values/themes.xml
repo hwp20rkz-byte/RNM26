@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bar">#FF14181F</color>
+    <color name="icon_bg">#FF14181F</color>
+    <color name="icon_fg">#FF4C9AF0</color>
+    <style name="Theme.DwgInspector" parent="android:Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/bar</item>
+        <item name="android:navigationBarColor">@color/bar</item>
+        <item name="android:windowBackground">@color/bar</item>
+    </style>
+</resources>

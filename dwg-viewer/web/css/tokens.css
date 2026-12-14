@@ -1,0 +1,172 @@
+/* Дизайн-токены DWG Inspector. Компоненты используют только эти переменные. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../vendor/fonts/inter-cyrillic-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../vendor/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('../vendor/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Шрифт чертежа (замена SHX/TTF файлов AutoCAD): узкий, с кириллицей и знаком Ø */
+@font-face {
+  font-family: 'DwgSans';
+  font-display: block;
+  src: url('../vendor/fonts/DejaVuSansCondensed.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DwgSans';
+  font-weight: 700;
+  font-display: block;
+  src: url('../vendor/fonts/DejaVuSansCondensed-Bold.ttf') format('truetype');
+}
+
+:root {
+  /* --- типографика: 2 шрифта + системный моноширинный */
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-drawing: 'DwgSans', 'DejaVu Sans Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* 5 размеров */
+  --fs-xs: 0.75rem;   /* 12 */
+  --fs-sm: 0.875rem;  /* 14 */
+  --fs-md: 1rem;      /* 16 */
+  --fs-lg: 1.25rem;   /* 20 */
+  --fs-xl: 1.5rem;    /* 24 */
+  --lh-tight: 1.25;
+  --lh-body: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* --- палитра HSL: 3 фирменных цвета (основной, акцент, нейтральный) + статусы */
+  --primary-h: 212; --primary-s: 88%;
+  --accent-h: 38;   --accent-s: 96%;
+  --neutral-h: 216; --neutral-s: 14%;
+
+  --primary-300: hsl(var(--primary-h) var(--primary-s) 72%);
+  --primary-400: hsl(var(--primary-h) var(--primary-s) 62%);
+  --primary-500: hsl(var(--primary-h) var(--primary-s) 52%);
+  --primary-600: hsl(var(--primary-h) var(--primary-s) 44%);
+  --primary-700: hsl(var(--primary-h) var(--primary-s) 36%);
+
+  --accent-300: hsl(var(--accent-h) var(--accent-s) 70%);
+  --accent-400: hsl(var(--accent-h) var(--accent-s) 58%);
+  --accent-500: hsl(var(--accent-h) var(--accent-s) 50%);
+
+  --neutral-0: hsl(var(--neutral-h) 30% 99%);
+  --neutral-50: hsl(var(--neutral-h) var(--neutral-s) 96%);
+  --neutral-100: hsl(var(--neutral-h) var(--neutral-s) 91%);
+  --neutral-200: hsl(var(--neutral-h) var(--neutral-s) 82%);
+  --neutral-300: hsl(var(--neutral-h) var(--neutral-s) 68%);
+  --neutral-400: hsl(var(--neutral-h) var(--neutral-s) 54%);
+  --neutral-500: hsl(var(--neutral-h) var(--neutral-s) 42%);
+  --neutral-600: hsl(var(--neutral-h) var(--neutral-s) 30%);
+  --neutral-700: hsl(var(--neutral-h) 18% 21%);
+  --neutral-800: hsl(var(--neutral-h) 20% 15%);
+  --neutral-900: hsl(var(--neutral-h) 22% 10%);
+  --neutral-950: hsl(var(--neutral-h) 24% 7%);
+
+  /* статусы (только для статусов, не для декора) */
+  --status-critical: hsl(358 82% 60%);
+  --status-major: hsl(24 94% 56%);
+  --status-minor: hsl(48 92% 52%);
+  --status-info: var(--primary-400);
+  --status-success: hsl(150 60% 44%);
+
+  /* --- отступы: шаг 8 (4 — полушаг для плотных элементов) */
+  --sp-0: 0;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 16px;
+  --sp-4: 24px;
+  --sp-5: 32px;
+  --sp-6: 48px;
+  --sp-7: 64px;
+  --sp-8: 96px;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+
+  --touch: 48px;          /* минимальная зона касания (≥44) */
+  --bar-h: 56px;
+  --dock-h: 64px;
+  --sheet-max: 60vh;
+  --drawer-w: 400px;
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-canvas: 0;
+  --z-float: 10;
+  --z-bar: 20;
+  --z-sheet: 30;
+  --z-modal: 40;
+  --z-toast: 50;
+}
+
+/* Тёмная тема интерфейса (по умолчанию: инженеры работают с тёмным фоном чертежа) */
+:root, [data-ui='dark'] {
+  --c-bg: var(--neutral-950);
+  --c-surface: var(--neutral-900);
+  --c-surface-2: var(--neutral-800);
+  --c-surface-3: var(--neutral-700);
+  --c-border: hsl(var(--neutral-h) 16% 26%);
+  --c-text: var(--neutral-50);
+  --c-text-2: var(--neutral-300);
+  --c-text-3: var(--neutral-400);
+  --c-primary: var(--primary-400);
+  --c-primary-strong: var(--primary-500);
+  --c-on-primary: var(--neutral-950);
+  --c-accent: var(--accent-400);
+  --c-focus: var(--accent-300);
+  --c-scrim: hsl(var(--neutral-h) 30% 4% / 0.6);
+  --c-glass: hsl(var(--neutral-h) 22% 10% / 0.92);
+  --shadow-1: 0 8px 24px hsl(var(--neutral-h) 40% 2% / 0.5);
+}
+
+[data-ui='light'] {
+  --c-bg: var(--neutral-50);
+  --c-surface: var(--neutral-0);
+  --c-surface-2: var(--neutral-50);
+  --c-surface-3: var(--neutral-100);
+  --c-border: var(--neutral-200);
+  --c-text: var(--neutral-900);
+  --c-text-2: var(--neutral-600);
+  --c-text-3: var(--neutral-500);
+  --c-primary: var(--primary-600);
+  --c-primary-strong: var(--primary-700);
+  --c-on-primary: var(--neutral-0);
+  --c-accent: var(--accent-500);
+  --c-focus: var(--primary-500);
+  --c-scrim: hsl(var(--neutral-h) 30% 10% / 0.35);
+  --c-glass: hsl(var(--neutral-h) 30% 99% / 0.94);
+  --shadow-1: 0 8px 24px hsl(var(--neutral-h) 30% 20% / 0.18);
+}
+
+/* Движение: глобальное отключение по системной настройке */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

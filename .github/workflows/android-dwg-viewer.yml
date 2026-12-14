@@ -1,0 +1,50 @@
+name: DWG Inspector (Android)
+
+# Сборка APK просмотрщика DWG: тесты веб-части, копирование зависимостей в web/vendor, Gradle.
+on:
+  push:
+    paths:
+      - 'dwg-viewer/**'
+      - '.github/workflows/android-dwg-viewer.yml'
+  pull_request:
+    paths:
+      - 'dwg-viewer/**'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dwg-viewer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Test and build APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dwg-viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dwg-viewer/package-lock.json
+      - run: npm ci
+      - run: npm run vendor
+      - run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: dwg-viewer/android
+        run: ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dwg-inspector-debug-apk
+          path: dwg-viewer/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

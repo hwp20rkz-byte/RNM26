@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "lstk-business-plan/**",
     "lstk-configurator/**",
     "screenprint/**",
+    // Android DWG viewer (plain JS, own tests).
+    "dwg-viewer/**",
   ]),
 ]);
 
