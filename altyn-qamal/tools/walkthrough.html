@@ -13,15 +13,19 @@
 // Видео-прохождение: карта уровня, маршрут, найденный поиском пути, и подписи к каждому действию.
 const cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 1280, H = 720;
 const LEVELS = window.AQ_LEVELS;
-const NAMES = ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Пальмовый оазис', 'Царский зверинец', 'Зимний царский сад', 'Небесная башня'];
-const TOPICS = ['Приветствия', 'Числа 1–8', 'Природа и цвета', 'Действия и дом', 'Животные', 'Еда и угощения', 'Зима и погода', 'Люди и небо'];
+const NAMES = ['Подземелье', 'Дворцовые залы', 'Лунный сад', 'Огненные чертоги', 'Пальмовый оазис', 'Царский зверинец', 'Зимний царский сад', 'Изумрудные джунгли', 'Река водопадов', 'Черепаший остров', 'Дворец песен', 'Небесная башня'];
+const TOPICS = ['Приветствия', 'Числа 1–8', 'Природа и цвета', 'Действия и дом', 'Животные', 'Еда и угощения', 'Зима и погода', 'Джунгли и лес', 'Вода и дорога', 'Море и остров', 'Музыка и праздник', 'Люди и небо'];
 const TASKS = {
   words: 'Задание: собери все 8 свитков со словами.',
   guards: 'Задание: победи всех стражников уровня.',
   coins: 'Задание: собери все золотые монеты.',
   lanterns: 'Задание: зажги все фонари — просто подойди к каждому.',
   fruit: 'Задание: накорми обезьян — сначала подбери гранаты, потом подойди к обезьяне на пальме.',
-  cages: 'Задание: найди ключи и открой клетки — выпусти сказочных зверей.'
+  cages: 'Задание: найди ключи и открой клетки — выпусти сказочных зверей.',
+  parrots: 'Задание: ответь всем трём попугаям — подойди, и попугай спросит слово.',
+  pearls: 'Задание: собери весь жемчуг — он лежит у самых водопадов.',
+  treasure: 'Задание: собери три части карты, потом подойди к сундуку.',
+  musicians: 'Задание: подойди к каждому музыканту и подскажи слово — вернётся песня.'
 };
 const TH = [
   { bg: '#1d2b53', wall: '#2f4c86', wallL: '#4a6db0', top: '#8fb3e6', o1: '#2ec4b6', o2: '#ffcf40' },
@@ -31,9 +35,13 @@ const TH = [
   { bg: '#1e3a6e', wall: '#3c64b0', wallL: '#5b85d6', top: '#f4f7ff', o1: '#7de2fc', o2: '#ffd700' },
   { bg: '#3d5a6e', wall: '#b07a3c', wallL: '#d49a55', top: '#f2d49b', o1: '#2ec4b6', o2: '#ffcf40' },
   { bg: '#2c3b1e', wall: '#6b5a2f', wallL: '#8c7a45', top: '#c8e6a0', o1: '#ff8fab', o2: '#ffd23f' },
-  { bg: '#1b2d4a', wall: '#5a7aa6', wallL: '#86a6cf', top: '#eaf6ff', o1: '#9be7ff', o2: '#ffd700' }
+  { bg: '#1b2d4a', wall: '#5a7aa6', wallL: '#86a6cf', top: '#eaf6ff', o1: '#9be7ff', o2: '#ffd700' },
+  { bg: '#1f4a2e', wall: '#3d6b2f', wallL: '#5e9447', top: '#b8f28a', o1: '#ff5d8f', o2: '#ffd23f' },
+  { bg: '#2f5a6a', wall: '#4f7f86', wallL: '#74a8ae', top: '#d8f0e8', o1: '#7de2fc', o2: '#ffd23f' },
+  { bg: '#3f8fbf', wall: '#c99a56', wallL: '#ebc27e', top: '#fff0c8', o1: '#2ec4b6', o2: '#ff5d8f' },
+  { bg: '#3a1f5a', wall: '#6a4a96', wallL: '#9a78c8', top: '#fff1c8', o1: '#ffd23f', o2: '#ff5d8f' }
 ];
-const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkil'.split(''));
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkilJnqUujXzmLNO'.split(''));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── поиск пути с типами движений ──
@@ -49,7 +57,7 @@ function planner(L, lvDef) {
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) if (g[r][c] === 'G') closed.add(r * 1000 + c);
   const cell = (r, c) => (r < 0 || c < 0 || c >= w ? '#' : r >= h ? ' ' : g[r][c]);
   const st = (r, c) => r >= 0 && r < h && FLOOR.has(cell(r, c)) && !closed.has(r * 1000 + c);
-  const empty = (r, c) => cell(r, c) === ' ';
+  const empty = (r, c) => cell(r, c) === ' ' || cell(r, c) === 'R';
   function moves(r, c) {
     const out = [];
     for (const d of [-1, 1]) {
@@ -62,7 +70,8 @@ function planner(L, lvDef) {
         if (st(r, c + 2 * d)) out.push([r, c + 2 * d, 'jump1']);
         else if (empty(r, c + 2 * d) && st(r, c + 3 * d) && st(r, c - d)) out.push([r, c + 3 * d, 'jump2']);
       }
-      if (empty(r - 1, c) && st(r - 1, c1) && cell(r - 1, c1) !== '#') out.push([r - 1, c1, 'climb']);
+      if (cell(r - 1, c) === ' ' && st(r - 1, c1) && cell(r - 1, c1) !== '#') out.push([r - 1, c1, 'climb']);
+      if (cell(r, c) === 'J' && cell(r - 1, c) === ' ' && !st(r - 1, c1) && cell(r - 1, c1) !== '#' && cell(r, c1) !== '#' && st(r - 1, c + 2 * d)) out.push([r - 1, c + 2 * d, 'bounce']);
     }
     return out;
   }
@@ -112,13 +121,14 @@ function buildRoute(idx) {
   P.find('s').forEach((p) => goals.push(p));
   // предметы задания: ближайший следующим
   const near = (list, from) => { const out = [], rest = list.slice(); let cur = from; while (rest.length) { let bi = 0, bd = 1e9; rest.forEach((q, i) => { const d = Math.abs(q[1] - cur[1]) + Math.abs(q[0] - cur[0]) * 3; if (d < bd) { bd = d; bi = i; } }); cur = rest.splice(bi, 1)[0]; out.push(cur); } return out; };
-  const taskSeq = { fruit: ['F', 'M'], cages: ['k', 'C'], lanterns: ['l'], coins: ['o'] }[def.task] || [];
+  const taskSeq = { fruit: ['F', 'M'], cages: ['k', 'C'], lanterns: ['l'], coins: ['o'], parrots: ['q'], pearls: ['u'], treasure: ['j', 'X'], musicians: ['m'] }[def.task] || [];
   taskSeq.forEach((ch) => near(P.find(ch), goals.length ? goals[goals.length - 1] : start).forEach((p) => goals.push(p)));
   P.find('K').forEach((p) => goals.push(p));
   P.find('P').forEach((p) => goals.push(p));
   P.find('E').forEach((p) => goals.push(p));
   let from = start; const path = [{ r: start[0], c: start[1], how: 'start' }];
   for (const gl of goals) { path.push(...P.legTo(from, gl)); from = gl; }
+  const cellOf = (a, k, b) => { if (!a) return ''; const d = Math.sign(b.c - a.c); return def.rows[a.r][a.c + d * k] || ''; };
   // подписи к шагам
   const steps = [];
   const say = (i, text, icon) => { if (!steps.length || steps[steps.length - 1].text !== text) steps.push({ i, text, icon }); };
@@ -133,7 +143,8 @@ function buildRoute(idx) {
     else if (p.how === 'drop' && prevP && p.r - prevP.r >= 2) say(i, 'Высоко! Встань у края, нажми ▼ — герой повиснет и мягко спрыгнет.', 'down');
     else if (p.how === 'drop') once('drop', 'Шагни с края — спрыгнешь на этаж ниже без вреда.', 'down');
     else if (p.how === 'jump1') say(i, 'Яма в одну клетку: ПРЫЖОК с места.', 'jump');
-    else if (p.how === 'jump2') say(i, 'Широкая яма: разбегись и жми ПРЫЖОК у самого края.', 'jump');
+    else if (p.how === 'jump2') say(i, cellOf(prevP, 1, p) === 'R' ? 'Река! Разбегись и прыгай у самого края — упадёшь, течение вынесет назад (−1 жизнь).' : 'Широкая яма: разбегись и жми ПРЫЖОК у самого края.', 'jump');
+    else if (p.how === 'bounce') say(i, 'Лист-батут: пробеги по нему с разбега — подбросит на ярус выше.', 'J');
     if (ch === 's') once('s', 'Возьми меч: нажми ▼ над ним. Теперь можно сражаться.', 's');
     if (ch === '^') once('^' + p.r + p.c, 'Шипы! Проходи кнопкой ШАГ — медленно они не сработают.', '^');
     if (ch === '~') once('~' + p.r, 'Плиты осыпаются — пробеги их, не останавливаясь.', '~');
@@ -152,6 +163,15 @@ function buildRoute(idx) {
     if (ch === 'k') once('k', 'Золотой ключ — подбирается на ходу.', 'k');
     if (ch === 'C') say(i, 'Клетка: подойди с ключом — зверь выйдет на свободу.', 'C');
     if (ch === 'l') once('l', 'Фонарь: подойди — он загорится.', 'l');
+    if (ch === 'n') once('n' + p.r + p.c, 'Змея в кустах: куст шуршит — сейчас бросится. Проходи, когда она спряталась.', 'n');
+    if (ch === 'q') say(i, 'Попугай: подойди — он спросит слово. Верный ответ — +10 монет.', 'q');
+    if (ch === 'U') once('U' + p.r + p.c, 'Водопад: в момент прилива сталкивает назад. Проходи, когда струя тонкая.', 'U');
+    if (ch === 'O') once('O' + p.r, 'Кувшинки и плоты тонут, если на них стоять. Пробегай не останавливаясь.', 'O');
+    if (ch === 'u') once('u', 'Жемчуг подбирается на ходу.', 'u');
+    if (ch === 'j') once('j', 'Часть карты сокровищ — подбирается на ходу.', 'j');
+    if (ch === 'X') say(i, 'Сундук: с тремя частями карты он открывается — +25 монет.', 'X');
+    if (ch === 'z') once('z', 'Краб ходит по пляжу: перепрыгни его или прыгни сверху.', 'z');
+    if (ch === 'm') say(i, 'Музыкант молчит: подойди и подскажи слово — песня вернётся.', 'm');
     if (ch === 'o') once('o', 'Монеты: +5 за каждую. На них в «Гардеробе» покупаются скины, следы меча и питомцы.', 'o');
     if (ch === 'E') say(i, idx === LEVELS.length - 1 ? 'Небесный колокол: подойди и нажми ▲. Город снова говорит!' : 'Дверь выхода: встань у неё и нажми ▲. Потом — короткий экзамен.', 'E');
   });
@@ -211,6 +231,18 @@ function icon(ch, x, yF, s, th, t, r, c, R) {
   else if (ch === 'C') { ctx.strokeStyle = '#c9a25a'; ctx.lineWidth = 2; ctx.strokeRect(-8 * u, -20 * u, 16 * u, 20 * u); for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 4 * u, -20 * u); ctx.lineTo(i * 4 * u, 0); ctx.stroke(); } ctx.fillStyle = '#f4f7ff'; ctx.beginPath(); ctx.arc(0, -8 * u, 3 * u, 0, Math.PI * 2); ctx.fill(); }
   else if (ch === 'c') { ctx.fillStyle = '#2a6f97'; ctx.fillRect(-10 * u, 0, 20 * u, 5 * u); const up = ((t + c * 0.37) % 4.2) > 2.6; if (up) { ctx.fillStyle = '#3d7a3a'; ctx.beginPath(); ctx.ellipse(0, -1 * u, 8 * u, 2.5 * u, 0, 0, Math.PI * 2); ctx.fill(); } }
   else if (ch === 'i') { ctx.fillStyle = 'rgba(200,240,255,0.8)'; ctx.fillRect(-10 * u, -1.5 * u, 20 * u, 2 * u); }
+  else if (ch === 'R' || ch === 'O') { ctx.fillStyle = th === TH[10] ? '#1f8fc2' : '#1d8f9a'; ctx.fillRect(-20 * s * 1.0 - 0.5, -6 * u, 40 * s + 1, 9 * u); ctx.strokeStyle = 'rgba(230,255,255,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); const ox = ((t * 10 + c * 7) % 10) * u - 5 * u; ctx.moveTo(ox - 4 * u, -4 * u); ctx.quadraticCurveTo(ox, -5 * u, ox + 4 * u, -4 * u); ctx.stroke(); if (ch === 'O') { ctx.fillStyle = th === TH[10] ? '#a0703a' : '#3fae5a'; ctx.beginPath(); ctx.ellipse(0, -6 * u, 8 * u, 2.4 * u, 0, 0, Math.PI * 2); ctx.fill(); } }
+  else if (ch === 'U') { const on = ((t + c * 0.47 + r * 0.3) % 3.2) > 2.1; ctx.fillStyle = on ? 'rgba(235,252,255,0.95)' : 'rgba(190,240,255,0.55)'; const w = on ? 12 * u : 4 * u; ctx.fillRect(-w / 2, -36 * u, w, 36 * u); }
+  else if (ch === 'J') { ctx.fillStyle = '#3cb44b'; ctx.beginPath(); ctx.ellipse(0, -4 * u, 9 * u, 2.6 * u, -0.1, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#2d6a2f'; ctx.fillRect(-0.6 * u, -3 * u, 1.2 * u, 3 * u); }
+  else if (ch === 'n') { ctx.fillStyle = '#1b5e20'; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.arc(i * 3.5 * u, -3.5 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill(); } const on = ((t + c * 0.71 + r * 0.5) % 3.6) > 2.8; if (on) { ctx.strokeStyle = '#6abf3a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -4 * u); ctx.quadraticCurveTo(4 * u, -10 * u, 1 * u, -15 * u); ctx.stroke(); } }
+  else if (ch === 'q') { ctx.fillStyle = '#6b4226'; ctx.fillRect(-0.7 * u, -16 * u, 1.4 * u, 16 * u); ctx.fillStyle = ['#e63946', '#2ec46b', '#3a86ff'][c % 3]; ctx.beginPath(); ctx.ellipse(0, -21 * u, 3 * u, 4.5 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-1 * u, -17 * u, 2 * u, 6 * u); }
+  else if (ch === 'u') { ctx.fillStyle = '#e8b9cf'; ctx.beginPath(); ctx.ellipse(0, -2 * u, 5 * u, 2 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fdf6ff'; ctx.beginPath(); ctx.arc(0, -3.5 * u, 2.2 * u, 0, Math.PI * 2); ctx.fill(); }
+  else if (ch === 'j') { ctx.fillStyle = '#f0dca8'; ctx.fillRect(-4 * u, -12 * u, 8 * u, 7 * u); ctx.strokeStyle = '#d62839'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-1.5 * u, -10 * u); ctx.lineTo(1.5 * u, -7 * u); ctx.moveTo(1.5 * u, -10 * u); ctx.lineTo(-1.5 * u, -7 * u); ctx.stroke(); }
+  else if (ch === 'X') { ctx.fillStyle = '#7a4a1e'; ctx.fillRect(-7 * u, -8 * u, 14 * u, 8 * u); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-7 * u, -9 * u, 14 * u, 1.6 * u); ctx.fillRect(-1 * u, -7 * u, 2 * u, 3 * u); }
+  else if (ch === 'z') { ctx.fillStyle = '#e0442e'; ctx.beginPath(); ctx.ellipse(0, -3 * u, 5 * u, 3 * u, 0, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(-6 * u, -5 * u, 1.8 * u, 0, Math.PI * 2); ctx.arc(6 * u, -5 * u, 1.8 * u, 0, Math.PI * 2); ctx.fill(); }
+  else if (ch === 'm') { ctx.fillStyle = '#b5172f'; ctx.fillRect(-8 * u, -1.5 * u, 16 * u, 1.5 * u); ctx.fillStyle = ['#2a9d8f', '#9d4edd', '#e63946'][c % 3]; ctx.fillRect(-3.5 * u, -13 * u, 7 * u, 11 * u); ctx.fillStyle = '#e0a878'; ctx.beginPath(); ctx.arc(0, -15.5 * u, 3 * u, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#a0612a'; ctx.beginPath(); ctx.ellipse(4 * u, -6 * u, 3 * u, 2 * u, -0.5, 0, Math.PI * 2); ctx.fill(); }
+  else if (ch === 'N') { ctx.fillStyle = '#d4c8e4'; ctx.fillRect(-6 * u, -8 * u, 12 * u, 2 * u); ctx.fillRect(-1 * u, -8 * u, 2 * u, 8 * u); ctx.fillStyle = 'rgba(200,240,255,0.8)'; ctx.fillRect(-0.5 * u, -14 * u, 1 * u, 6 * u); }
+  else if (ch === 'L') { ctx.strokeStyle = '#3d6b2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(3 * u, -36 * u); ctx.quadraticCurveTo(6 * u, -24 * u, 3 * u, -14 * u); ctx.stroke(); }
   else if (ch === '@') { /* старт: рисуется героем */ }
   ctx.restore();
 }
@@ -239,8 +271,8 @@ function wrap(s, maxW, size) {
 }
 
 // ── сценарий видео ──
-const SPEED = 16;          // клеток в секунду
-const PAUSE = 1.2;        // пауза на подписи
+const SPEED = 24;          // клеток в секунду
+const PAUSE = 0.95;       // пауза на подписи
 const routes = LEVELS.map((_, i) => buildRoute(i));
 const timeline = [];      // { kind, dur, ... }
 timeline.push({ kind: 'intro', dur: 4.5 });
@@ -249,7 +281,7 @@ routes.forEach((R, idx) => {
   // время для каждого шага пути: движение + паузы на событиях
   const stepAt = new Map(R.steps.map((s) => [s.i, s]));
   let tt = 0; const marks = [];
-  R.path.forEach((p, i) => { if (stepAt.has(i)) { marks.push({ i, t: tt, step: stepAt.get(i) }); tt += PAUSE; } tt += i ? 1 / SPEED * (p.how === 'drop' ? 1.6 : p.how.startsWith('jump') ? 1.4 : 1) : 0; marks.push({ i, t: tt }); });
+  R.path.forEach((p, i) => { if (stepAt.has(i)) { marks.push({ i, t: tt, step: stepAt.get(i) }); tt += PAUSE; } tt += i ? 1 / SPEED * (p.how === 'drop' ? 1.6 : p.how.startsWith('jump') || p.how === 'bounce' ? 1.4 : 1) : 0; marks.push({ i, t: tt }); });
   timeline.push({ kind: 'play', idx, dur: tt + 1.5, marks });
 });
 timeline.push({ kind: 'outro', dur: 5 });
@@ -300,7 +332,7 @@ function frame(T) {
   const P = R.path, pa = P[a.i], pb = P[b.i], cw = 40 * geo.s, chh = 80 * geo.s;
   const ax = geo.ox + pa.c * cw + cw / 2, ay = geo.oy + (pa.r + 1) * chh - 11 * geo.s, bx = geo.ox + pb.c * cw + cw / 2, by = geo.oy + (pb.r + 1) * chh - 11 * geo.s;
   let hx = ax + (bx - ax) * f, hy = ay + (by - ay) * f;
-  if (pb.how === 'climb' || pb.how.startsWith('jump')) hy -= Math.sin(f * Math.PI) * chh * (pb.how === 'climb' ? 0.3 : 0.25);
+  if (pb.how === 'climb' || pb.how === 'bounce' || pb.how.startsWith('jump')) hy -= Math.sin(f * Math.PI) * chh * (pb.how === 'climb' ? 0.3 : pb.how === 'bounce' ? 0.6 : 0.25);
   // пройденный маршрут
   ctx.strokeStyle = 'rgba(255,210,63,0.85)'; ctx.lineWidth = 3; ctx.setLineDash([]);
   ctx.beginPath();

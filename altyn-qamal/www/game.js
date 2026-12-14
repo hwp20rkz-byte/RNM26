@@ -3453,8 +3453,8 @@
     text(tr('wardrobe'), VW / 2, 26, 15, '#ffd23f', true);
     PR.coin(ctx, VW - 70, 26, menuT); text(String(wallet), VW - 60, 26.5, 12, '#ffe08a', true, 'left');
     // витрина: герой с выбранным нарядом машет мечом
-    const px = 96, fy = 214;
-    ctx.fillStyle = 'rgba(255,255,255,0.05)'; roundRect(30, 44, 132, 196, 10); ctx.fill();
+    const px = 96, fy = 190;
+    ctx.fillStyle = 'rgba(255,255,255,0.05)'; roundRect(30, 44, 132, 164, 10); ctx.fill();
     const sw = (menuT % 2.2) / 2.2, swipe = sw > 0.7 ? (1 - sw) * 3 : 0;
     const list = wardList(), it = list[wardSel] || list[0];
     const pv = it && it.cat === 'skin' ? it.id : equip.skin;
@@ -3466,21 +3466,21 @@
     // вкладки и список
     I18N[lang].wardTabs.forEach((lab, i) => uiButton(180 + i * 92, 44, 86, 22, lab, () => { wardTab = i; wardSel = 0; }, wardTab === i ? 'gold' : 'dark', fitSize(lab, 10.5, 78)));
     list.forEach((o, i) => {
-      const col = i % 2, row = Math.floor(i / 2), w = 134, h = 40, x = 180 + col * 142, y = 74 + row * 46;
+      const col = i % 2, row = Math.floor(i / 2), w = 134, h = 34, x = 180 + col * 142, y = 74 + row * 36;
       const isEq = equip[o.cat] === o.id, has = owned.has(o.id) || o.price === 0;
       const sel = i === wardSel;
       buttons.push({ x, y, w, h, act: () => { wardSel = i; wardAct(o); } });
       ctx.fillStyle = sel ? 'rgba(125,226,252,0.25)' : 'rgba(255,255,255,0.06)'; roundRect(x, y, w, h, 7); ctx.fill();
       ctx.strokeStyle = isEq ? '#7dffb3' : sel ? '#7de2fc' : 'rgba(255,210,63,0.35)'; ctx.lineWidth = isEq ? 1.6 : 1; roundRect(x, y, w, h, 7); ctx.stroke();
-      fitTextL(o.name, x + 10, y + 13, 11.5, '#fff4d6', true, w - 20);
-      if (isEq) text(tr('equipped'), x + 10, y + 29, 9.5, '#7dffb3', true, 'left');
-      else if (has) text(tr('equip'), x + 10, y + 29, 9.5, '#7de2fc', true, 'left');
-      else { PR.coin(ctx, x + 15, y + 29, 0); text(`${o.price} · ${tr('buy')}`, x + 23, y + 29.5, 9.5, wallet >= o.price ? '#ffe08a' : '#ff9a9a', true, 'left'); }
-      if (o.cat === 'skin') { const pl = heroPal(o.id); ctx.fillStyle = pl.coat; ctx.beginPath(); ctx.arc(x + w - 16, y + 20, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = pl.trim; ctx.fillRect(x + w - 23, y + 19, 14, 2); }
-      if (o.cat === 'trail' && TRAILS[o.id].cols) TRAILS[o.id].cols.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(x + w - 26 + k * 4, y + 14, 3, 12); });
+      fitTextL(o.name, x + 10, y + 11, 11.5, '#fff4d6', true, w - 34);
+      if (isEq) text(tr('equipped'), x + 10, y + 25, 9.5, '#7dffb3', true, 'left');
+      else if (has) text(tr('equip'), x + 10, y + 25, 9.5, '#7de2fc', true, 'left');
+      else { PR.coin(ctx, x + 15, y + 25, 0); text(`${o.price} · ${tr('buy')}`, x + 23, y + 25.5, 9.5, wallet >= o.price ? '#ffe08a' : '#ff9a9a', true, 'left'); }
+      if (o.cat === 'skin') { const pl = heroPal(o.id); ctx.fillStyle = pl.coat; ctx.beginPath(); ctx.arc(x + w - 16, y + 17, 7, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = pl.trim; ctx.fillRect(x + w - 23, y + 16, 14, 2); }
+      if (o.cat === 'trail' && TRAILS[o.id].cols) TRAILS[o.id].cols.forEach((c, k) => { ctx.fillStyle = c; ctx.fillRect(x + w - 26 + k * 4, y + 11, 3, 12); });
       ctx.textAlign = 'center';
     });
-    uiButton(VW / 2 - 50, H - 34, 100, 20, tr('back'), () => { scene = 'title'; }, 'gold', 10);
+    uiButton(46, 218, 100, 22, tr('back'), () => { scene = 'title'; }, 'gold', 10);
   }
   function renderTrain() {
     ctx.setTransform(K, 0, 0, K, 0, 0);
