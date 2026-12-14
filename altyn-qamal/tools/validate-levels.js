@@ -6,8 +6,8 @@ global.window = {};
 require(path.join(__dirname, '..', 'www', 'levels.js'));
 const LEVELS = global.window.AQ_LEVELS;
 
-const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkil'.split(''));
-const TASKS = { words: 'w', coins: 'o', fruit: 'M', cages: 'C', lanterns: 'l', guards: 'g' };
+const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkilJnqUujXzmLNO'.split(''));
+const TASKS = { words: 'w', coins: 'o', fruit: 'M', cages: 'C', lanterns: 'l', guards: 'g', parrots: 'q', pearls: 'u', treasure: 'X', musicians: 'm' };
 let ok = true;
 
 LEVELS.forEach((lv, li) => {
@@ -20,7 +20,8 @@ LEVELS.forEach((lv, li) => {
   for (let r = 0; r < h - 1; r++) for (let c = 0; c < w; c++) if (g[r][c] === ' ' && g[r + 1][c] === '#') g[r][c] = '_';
   const cell = (r, c) => (r < 0 || c < 0 || c >= w ? '#' : r >= h ? ' ' : g[r][c]);
   const st = (r, c) => r >= 0 && r < h && FLOOR.has(cell(r, c));
-  const empty = (r, c) => cell(r, c) === ' ';
+  const empty = (r, c) => cell(r, c) === ' ' || cell(r, c) === 'R'; // над водой можно перепрыгнуть
+  const water = (r, c) => cell(r, c) === 'R';
   const key = (r, c) => r * 1000 + c;
   let start, exit, sword, plate; const scrolls = [], items = [];
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
@@ -30,13 +31,13 @@ LEVELS.forEach((lv, li) => {
     if (ch === 's') sword = [r, c];
     if (ch === 'P') plate = [r, c];
     if (ch === 'w') scrolls.push([r, c]);
-    if ('oMFCkl'.includes(ch)) items.push([r, c, ch]);
+    if ('oMFCklqujXm'.includes(ch)) items.push([r, c, ch]);
   }
   if (!start) errs.push('no start'); if (!exit) errs.push('no exit');
   function landFrom(r, c, extra) {
     // падение в колонке c начиная с ряда r (пустая клетка); возвращает ряд приземления
     let rr = r;
-    while (rr < h && !st(rr, c)) { if (cell(rr, c) === '#') return null; rr++; }
+    while (rr < h && !st(rr, c)) { if (cell(rr, c) === '#' || water(rr, c)) return null; rr++; }
     if (rr >= h) return null;
     return rr;
   }
@@ -54,7 +55,9 @@ LEVELS.forEach((lv, li) => {
         }
       }
       // прыжок вверх на уступ
-      if (empty(r - 1, c) && st(r - 1, c1) && cell(r - 1, c1) !== '#') out.push([r - 1, c1]);
+      if (cell(r - 1, c) === ' ' && st(r - 1, c1) && cell(r - 1, c1) !== '#') out.push([r - 1, c1]);
+      // лист-батут: с разбега наверх, через клетку вперёд
+      if (cell(r, c) === 'J' && cell(r - 1, c) === ' ' && !st(r - 1, c1) && cell(r - 1, c1) !== '#' && cell(r, c1) !== '#' && st(r - 1, c + 2 * d) && cell(r - 1, c + 2 * d) !== '#') out.push([r - 1, c + 2 * d]);
     }
     return out;
   }
@@ -82,6 +85,10 @@ LEVELS.forEach((lv, li) => {
     if (lv.task === 'cages' && (cnt('C') < 1 || cnt('k') < cnt('C'))) errs.push('cages task: need a key for every cage');
     if (lv.task === 'lanterns' && cnt('l') < 1) errs.push('lanterns task: no lanterns');
     if (lv.task === 'coins' && cnt('o') < 1) errs.push('coins task: no coins');
+    if (lv.task === 'parrots' && cnt('q') < 1) errs.push('parrots task: no parrots');
+    if (lv.task === 'musicians' && cnt('m') < 1) errs.push('musicians task: no musicians');
+    if (lv.task === 'pearls' && cnt('u') < 1) errs.push('pearls task: no pearls');
+    if (lv.task === 'treasure' && (cnt('X') !== 1 || cnt('j') < 1)) errs.push('treasure task: need one chest and map pieces');
     if (plate && has(plate) && !reach(plate).has(key(...exit))) errs.push('exit unreachable after plate');
     // тупики: клетки, из которых выход больше недостижим
     const dead = [];

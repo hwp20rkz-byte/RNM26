@@ -76,6 +76,42 @@ window.AQ_Learn = (function () {
     wind: { ru: 'ветер', en: 'wind', kk: 'жел', pl: 'wiatr' },
     star: { ru: 'звезда', en: 'star', kk: 'жұлдыз', pl: 'gwiazda' },
     cloud: { ru: 'облако', en: 'cloud', kk: 'бұлт', pl: 'chmura' },
+    // 8. Джунгли и лес (Изумрудные джунгли)
+    parrot: { ru: 'попугай', en: 'parrot', kk: 'тотықұс', pl: 'papuga' },
+    snake: { ru: 'змея', en: 'snake', kk: 'жылан', pl: 'wąż' },
+    tiger: { ru: 'тигр', en: 'tiger', kk: 'жолбарыс', pl: 'tygrys' },
+    frog: { ru: 'лягушка', en: 'frog', kk: 'бақа', pl: 'żaba' },
+    leaf: { ru: 'лист', en: 'leaf', kk: 'жапырақ', pl: 'liść' },
+    rain: { ru: 'дождь', en: 'rain', kk: 'жаңбыр', pl: 'deszcz' },
+    forest: { ru: 'лес', en: 'forest', kk: 'орман', pl: 'las' },
+    banana: { ru: 'банан', en: 'banana', kk: 'банан', pl: 'banan' },
+    // 9. Вода и дорога (Река водопадов)
+    river: { ru: 'река', en: 'river', kk: 'өзен', pl: 'rzeka' },
+    waterfall: { ru: 'водопад', en: 'waterfall', kk: 'сарқырама', pl: 'wodospad' },
+    boat: { ru: 'лодка', en: 'boat', kk: 'қайық', pl: 'łódka' },
+    bridge: { ru: 'мост', en: 'bridge', kk: 'көпір', pl: 'most' },
+    stone: { ru: 'камень', en: 'stone', kk: 'тас', pl: 'kamień' },
+    mountain: { ru: 'гора', en: 'mountain', kk: 'тау', pl: 'góra' },
+    road: { ru: 'дорога', en: 'road', kk: 'жол', pl: 'droga' },
+    swim: { ru: 'плавать', en: 'to swim', kk: 'жүзу', pl: 'pływać' },
+    // 10. Море и остров (Черепаший остров)
+    sea: { ru: 'море', en: 'sea', kk: 'теңіз', pl: 'morze' },
+    island: { ru: 'остров', en: 'island', kk: 'арал', pl: 'wyspa' },
+    ship: { ru: 'корабль', en: 'ship', kk: 'кеме', pl: 'statek' },
+    sand: { ru: 'песок', en: 'sand', kk: 'құм', pl: 'piasek' },
+    wave: { ru: 'волна', en: 'wave', kk: 'толқын', pl: 'fala' },
+    turtle: { ru: 'черепаха', en: 'turtle', kk: 'тасбақа', pl: 'żółw' },
+    treasure: { ru: 'сокровище', en: 'treasure', kk: 'қазына', pl: 'skarb' },
+    map: { ru: 'карта', en: 'map', kk: 'карта', pl: 'mapa' },
+    // 11. Музыка и праздник (Дворец песен)
+    music: { ru: 'музыка', en: 'music', kk: 'музыка', pl: 'muzyka' },
+    song: { ru: 'песня', en: 'song', kk: 'ән', pl: 'piosenka' },
+    dance: { ru: 'танцевать', en: 'to dance', kk: 'билеу', pl: 'tańczyć' },
+    gift: { ru: 'подарок', en: 'gift', kk: 'сыйлық', pl: 'prezent' },
+    holiday: { ru: 'праздник', en: 'holiday', kk: 'мереке', pl: 'święto' },
+    king: { ru: 'царь', en: 'king', kk: 'патша', pl: 'król' },
+    palace: { ru: 'дворец', en: 'palace', kk: 'сарай', pl: 'pałac' },
+    gold: { ru: 'золото', en: 'gold', kk: 'алтын', pl: 'złoto' },
     // Надписи в мире (зелья, выход)
     heal: { ru: 'лекарство', en: 'HEAL', kk: 'ЕМ', pl: 'LEK' },
     life: { ru: 'жизнь', en: 'LIFE', kk: 'ӨМІР', pl: 'ŻYCIE' },
@@ -90,6 +126,10 @@ window.AQ_Learn = (function () {
     ['elephant', 'monkey', 'crocodile', 'camel', 'horse', 'bird', 'lion', 'fish'],
     ['bread', 'apple', 'milk', 'tea', 'honey', 'meat', 'salt', 'egg'],
     ['snow', 'ice', 'cold', 'warm', 'winter', 'wind', 'star', 'cloud'],
+    ['parrot', 'snake', 'tiger', 'frog', 'leaf', 'rain', 'forest', 'banana'],
+    ['river', 'waterfall', 'boat', 'bridge', 'stone', 'mountain', 'road', 'swim'],
+    ['sea', 'island', 'ship', 'sand', 'wave', 'turtle', 'treasure', 'map'],
+    ['music', 'song', 'dance', 'gift', 'holiday', 'king', 'palace', 'gold'],
     ['sky', 'bell', 'city', 'mother', 'father', 'home', 'light', 'victory']
   ];
   const TOPICS = [
@@ -100,6 +140,10 @@ window.AQ_Learn = (function () {
     { ru: 'Животные', en: 'Animals', kk: 'Жануарлар' },
     { ru: 'Еда и угощения', en: 'Food and treats', kk: 'Тағам мен дәм' },
     { ru: 'Зима и погода', en: 'Winter and weather', kk: 'Қыс пен ауа райы' },
+    { ru: 'Джунгли и лес', en: 'Jungle and forest', kk: 'Джунгли мен орман' },
+    { ru: 'Вода и дорога', en: 'Water and roads', kk: 'Су мен жол' },
+    { ru: 'Море и остров', en: 'Sea and island', kk: 'Теңіз бен арал' },
+    { ru: 'Музыка и праздник', en: 'Music and celebration', kk: 'Музыка мен мереке' },
     { ru: 'Люди и небо', en: 'People and the sky', kk: 'Адамдар мен аспан' }
   ];
   // Разговорник: по 4 фразы на уровень. Открываются за выполненное задание уровня.
@@ -119,6 +163,14 @@ window.AQ_Learn = (function () {
       PH('Этот хлеб вкусный.', 'This bread is tasty.', 'Бұл нан дәмді.', 'Ten chleb jest smaczny.'), PH('Приятного аппетита!', 'Enjoy your meal!', 'Ас болсын!', 'Smacznego!')],
     [PH('Сегодня холодно.', 'It is cold today.', 'Бүгін суық.', 'Dziś jest zimno.'), PH('Идёт снег.', 'It is snowing.', 'Қар жауып тұр.', 'Pada śnieg.'),
       PH('С Новым годом!', 'Happy New Year!', 'Жаңа жылыңыз құтты болсын!', 'Szczęśliwego Nowego Roku!'), PH('Звёзды красивые.', 'The stars are beautiful.', 'Жұлдыздар әдемі.', 'Gwiazdy są piękne.')],
+    [PH('Попугай умеет говорить.', 'The parrot can talk.', 'Тотықұс сөйлей алады.', 'Papuga umie mówić.'), PH('Осторожно, змея!', 'Watch out, a snake!', 'Абайла, жылан!', 'Uważaj, wąż!'),
+      PH('Идёт сильный дождь.', 'It is raining hard.', 'Қатты жаңбыр жауып тұр.', 'Mocno pada deszcz.'), PH('В лесу много деревьев.', 'There are many trees in the forest.', 'Орманда ағаш көп.', 'W lesie jest dużo drzew.')],
+    [PH('Река очень быстрая.', 'The river is very fast.', 'Өзен өте жылдам.', 'Rzeka jest bardzo szybka.'), PH('Я умею плавать.', 'I can swim.', 'Мен жүзе аламын.', 'Umiem pływać.'),
+      PH('Где мост?', 'Where is the bridge?', 'Көпір қайда?', 'Gdzie jest most?'), PH('Какой красивый водопад!', 'What a beautiful waterfall!', 'Қандай әдемі сарқырама!', 'Jaki piękny wodospad!')],
+    [PH('Море тёплое.', 'The sea is warm.', 'Теңіз жылы.', 'Morze jest ciepłe.'), PH('У меня есть карта.', 'I have a map.', 'Менде карта бар.', 'Mam mapę.'),
+      PH('Корабль плывёт к острову.', 'The ship sails to the island.', 'Кеме аралға қарай жүзіп барады.', 'Statek płynie na wyspę.'), PH('Мы нашли сокровище!', 'We found the treasure!', 'Біз қазынаны таптық!', 'Znaleźliśmy skarb!')],
+    [PH('Давай танцевать!', "Let's dance!", 'Билейік!', 'Zatańczmy!'), PH('Мне нравится эта песня.', 'I like this song.', 'Маған бұл ән ұнайды.', 'Podoba mi się ta piosenka.'),
+      PH('Это подарок для тебя.', 'This is a gift for you.', 'Бұл саған сыйлық.', 'To jest prezent dla ciebie.'), PH('Добро пожаловать во дворец!', 'Welcome to the palace!', 'Сарайға қош келдіңіз!', 'Witamy w pałacu!')],
     [PH('Я люблю свой город.', 'I love my city.', 'Мен өз қаламды жақсы көремін.', 'Kocham moje miasto.'), PH('Где мой дом?', 'Where is my home?', 'Менің үйім қайда?', 'Gdzie jest mój dom?'),
       PH('Мы победили!', 'We won!', 'Біз жеңдік!', 'Wygraliśmy!'), PH('До свидания, до встречи!', 'Goodbye, see you soon!', 'Сау бол, кездескенше!', 'Do widzenia, do zobaczenia!')]
   ];
@@ -134,9 +186,16 @@ window.AQ_Learn = (function () {
 
   // ── Прогресс (отдельно для каждого изучаемого языка) ──
   function load(t) {
-    let p; try { p = JSON.parse(localStorage.getItem('aq_prog_' + t)) || { w: {}, stars: [], v: 4 }; } catch (e) { p = { w: {}, stars: [], v: 4 }; }
-    if (!p.v) { if (p.stars[4]) p.stars[LEVEL_WORDS.length - 1] = p.stars[4]; p.stars[4] = 0; p.v = 4; }
+    let p; try { p = JSON.parse(localStorage.getItem('aq_prog_' + t)) || { w: {}, stars: [], v: 5 }; } catch (e) { p = { w: {}, stars: [], v: 5 }; }
     if (!p.ph) p.ph = {};
+    const last = LEVEL_WORDS.length - 1;
+    // v3: башня была 5-м уровнем; v4: 8-м. Теперь она последняя, звёзды и фразы башни переезжают
+    if (!p.v) { if (p.stars[4]) p.stars[last] = p.stars[4]; p.stars[4] = 0; p.v = 5; }
+    if (p.v === 4) {
+      if (p.stars[7]) { p.stars[last] = Math.max(p.stars[last] || 0, p.stars[7]); p.stars[7] = 0; }
+      for (const k of Object.keys(p.ph)) { const m = /^p7_(\d+)$/.exec(k); if (m) { delete p.ph[k]; p.ph['p' + last + '_' + m[1]] = 1; } }
+      p.v = 5;
+    }
     return p;
   }
   function save(t, p) { try { localStorage.setItem('aq_prog_' + t, JSON.stringify(p)); } catch (e) { /* нет хранилища */ } }
