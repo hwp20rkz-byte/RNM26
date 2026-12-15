@@ -48,3 +48,31 @@ jobs:
           name: dwg-inspector-debug-apk
           path: dwg-viewer/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  release:
+    # Прямая ссылка на APK для телефона: перезаписываемый pre-release с постоянным тегом.
+    name: Publish APK to GitHub Release
+    needs: apk
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: dwg-inspector-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dwg-inspector-debug-apk
+          path: apk
+      - name: Replace release
+        run: |
+          set -euo pipefail
+          src=$(ls apk/*.apk | head -n1)
+          cp "$src" dwg-inspector-debug.apk
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" dwg-inspector-debug.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "DWG Inspector (debug) ${GITHUB_SHA::7}" \
+            --notes "Отладочная сборка из ветки ${GITHUB_REF_NAME}, коммит ${GITHUB_SHA}. Подписана тестовым ключом, не для публикации в магазине. Android 8+."
