@@ -6,7 +6,7 @@
   const RW = 480, RH = 240, H = 270, TW = 40, TH = 80, STEP = 1 / 60;
   const TIME_TOTAL = 45 * 60;
   const GRAV = 1000;
-  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkilJnqUujXzmLNO'.split(''));
+  const FLOOR = new Set('_TW|^~prGPEhHxsbf@gKdwQvoYMFecCkilJnqUujXzmLNOBDVAZI<>t'.split(''));
   const D2R = Math.PI / 180;
   const rand = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -31,6 +31,15 @@
     for (const k of Object.keys(bl)) { const m = k.replace(/p7_/, 'p11_'); if (m !== k) ch = true; nb[m] = bl[k]; }
     if (ch) store.set('built', nb);
     store.set('dataV', 5);
+  }
+  // версия 6: перед башней добавлено 20 уровней — башня переезжает с 12-го места на 32-е
+  if (store.get('dataV', 0) < 6) {
+    const tk = store.get('tasks', {}); if (tk[11]) { tk[31] = tk[11]; delete tk[11]; store.set('tasks', tk); }
+    const g11 = store.get('got11', null); if (g11) { store.set('got31', g11); store.set('got11', []); }
+    const bl = store.get('built', {}), nb = {}; let ch = false;
+    for (const k of Object.keys(bl)) { const m = k.replace(/p11_/, 'p31_'); if (m !== k) ch = true; nb[m] = bl[k]; }
+    if (ch) store.set('built', nb);
+    store.set('dataV', 6);
   }
   let lang = store.get('lang', detectLang());
   if (!I18N[lang]) lang = 'ru';
@@ -91,7 +100,17 @@
     // 10 — Черепаший остров (песок, бирюзовое море, пальмы)
     { bg: '#d9b77a', b1: '#e6c58a', b2: '#dfbd80', mortar: '#a07c44', top: '#fff0c8', front: '#d6a85c', block: '#c99a56', blockL: '#ebc27e', o1: '#2ec4b6', o2: '#ff5d8f', sky: ['#2b8fd6', '#8fd8f2'], light: '#fffbe0', guard: '#e63946', out: 'island' },
     // 11 — Дворец песен (мрамор, золото, фонари, салют)
-    { bg: '#3a1f5a', b1: '#4a2a70', b2: '#432566', mortar: '#1f1033', top: '#fff1c8', front: '#c9a2e0', block: '#6a4a96', blockL: '#9a78c8', o1: '#ffd23f', o2: '#ff5d8f', sky: ['#120a3a', '#d9774a'], light: '#ffd98a', guard: '#9d4edd', out: 'palace' }
+    { bg: '#3a1f5a', b1: '#4a2a70', b2: '#432566', mortar: '#1f1033', top: '#fff1c8', front: '#c9a2e0', block: '#6a4a96', blockL: '#9a78c8', o1: '#ffd23f', o2: '#ff5d8f', sky: ['#120a3a', '#d9774a'], light: '#ffd98a', guard: '#9d4edd', out: 'palace' },
+    // 12 — Кристальные пещеры (аметист, бирюзовые друзы, мерцающие мосты)
+    { bg: '#24124a', b1: '#2e1a5c', b2: '#281650', mortar: '#120a2a', top: '#e2d4ff', front: '#8a6ac8', block: '#3e2a78', blockL: '#5a44a0', o1: '#7de2fc', o2: '#ff8fd8', sky: ['#0c0620', '#3a1f6e'], light: '#c8b0ff', guard: '#7de2fc', out: 'crystal' },
+    // 13 — Великая степь (ковыль, юрты, горы Алатау)
+    { bg: '#b8964a', b1: '#c9a85c', b2: '#bf9e52', mortar: '#7a5a2a', top: '#efe2a8', front: '#b08a48', block: '#9a7a44', blockL: '#bf9c60', o1: '#2b6cb0', o2: '#ffd23f', sky: ['#2f7fd0', '#9fd3f0'], light: '#fff6c8', guard: '#b5172f', out: 'steppe' },
+    // 14 — Небесные острова (облака, радуга, парящие скалы)
+    { bg: '#7a9ad0', b1: '#8aa8dc', b2: '#829fd4', mortar: '#4a6aa0', top: '#ffffff', front: '#b8c8e8', block: '#8a7ab0', blockL: '#a898cc', o1: '#ff8fc0', o2: '#ffd23f', sky: ['#3f7fe0', '#ffe2f0'], light: '#fffbe0', guard: '#3a86ff', out: 'sky' },
+    // 15 — Базар Шёлкового пути (глина, бирюзовые изразцы, ковры)
+    { bg: '#c98a54', b1: '#d69a62', b2: '#cf925a', mortar: '#8a5430', top: '#f6e0b0', front: '#2a9db0', block: '#b8743e', blockL: '#d89858', o1: '#2ec4b6', o2: '#ffd23f', sky: ['#f08a4b', '#ffc46b'], light: '#fff0c0', guard: '#7b2cbf', out: 'bazaar' },
+    // 16 — Замок теней (тёмный камень, свечи, призраки; во тьме видно только свет)
+    { bg: '#1a1628', b1: '#221d34', b2: '#1e192e', mortar: '#0c0a14', top: '#8a84a8', front: '#4a4466', block: '#2e2a44', blockL: '#3e3a5a', o1: '#9cc8ff', o2: '#c77dff', sky: ['#05040c', '#2a1f4a'], light: '#ffcf8a', guard: '#5a5a7a', dark: true }
   ];
 
   // ───────────────────────── Ввод ─────────────────────────
@@ -482,6 +501,8 @@
   // v5: джунгли, река, остров, дворец песен
   let npcs = new Map(), crabs = [], pads = new Map(), leafSquash = new Map(), chestObj = null, fireworks = [], pearlTotal = 0, mapTotal = 0, fwT = 0;
   const MUS_KINDS = ['dombra', 'kobyz', 'sybyzgy'];
+  // v6: кристальные мосты, летучие мыши, кони, призраки, осколки звёзд и кристаллы
+  let bridges = new Map(), bats = [], horses = [], ghosts = [], crystalTotal = 0, starTotal = 0, darkCv = null;
 
   const key = (r, c) => r * 1000 + c;
   const cellAt = (r, c) => (c < 0 || c >= lv.w || r < 0 ? '#' : r >= lv.h ? ' ' : grid[r][c]);
@@ -504,6 +525,7 @@
     gotCoins = new Set(store.get('got' + idx, []));
     overlay = null; foundWords = 0; let wi = 0, ci = 0, qi = 0, mi = 0;
     npcs = new Map(); crabs = []; pads = new Map(); leafSquash = new Map(); chestObj = null; fireworks = []; pearlTotal = 0; mapTotal = 0;
+    bridges = new Map(); bats = []; horses = []; ghosts = []; crystalTotal = 0; starTotal = 0; let ti = 0;
     debris = []; parts = []; guards = []; exitCells = []; exitOpen = 0; exitOpening = false;
     let start = null, hasPlate = false, hasBoss = false;
     for (let r = 0; r < lv.h; r++) for (let c = 0; c < lv.w; c++) {
@@ -531,6 +553,15 @@
       else if (ch === 'X') chestObj = { r, c, open: false };
       else if (ch === 'z') { crabs.push({ r, x: c * TW + 20, y: (r + 1) * TH, face: c % 2 ? -1 : 1, alive: true, ph: Math.random() * 6, dying: 0 }); grid[r][c] = '_'; }
       else if (ch === 'O') pads.set(key(r, c), { r, c, load: 0, sink: 0, st: 'up', t: 0 });
+      // v6
+      else if (ch === 'I') pads.set(key(r, c), { r, c, load: 0, sink: 0, st: 'up', t: 0, cloud: true });
+      else if (ch === 'B') bridges.set(key(r, c), { r, c, k: bridges.size, under: grid[r][c - 1] === 'R' || grid[r][c + 1] === 'R' ? 'R' : ' ', st: 0 });
+      else if (ch === 'a') { bats.push({ r, x0: c * TW + 20, x: c * TW + 20, y: r * TH + 30, ph: rand(0, 6), face: 1, alive: true, dying: 0 }); grid[r][c] = '_'; }
+      else if (ch === 'S') { horses.push({ r, x: c * TW + 20, y: (r + 1) * TH, face: c % 2 ? -1 : 1, ph: rand(0, 6), tamed: false, st: 'walk', t: rand(0, 3), coat: ['#8b5a2b', '#5a3a1a', '#d9b98a', '#2a1a10'][horses.length % 4] }); grid[r][c] = '_'; }
+      else if (ch === 'y') { ghosts.push({ r, x0: c * TW + 20, x: c * TW + 20, y: (r + 1) * TH - 40, ph: rand(0, 6), face: 1, alive: true, dying: 0, a: 0 }); grid[r][c] = '_'; }
+      else if (ch === 't') npcs.set(key(r, c), { r, c, type: 'merchant', kind: ti++ % 3, done: false, talk: 0 });
+      else if (ch === 'D') crystalTotal++;
+      else if (ch === 'Z') starTotal++;
     }
     // задание уровня: прогресс считается по ходу игры, награда выдаётся один раз
     const doneTasks = store.get('tasks', {});
@@ -553,8 +584,8 @@
     lv.hasBoss = hasBoss;
     const s = fromSave || levelStart;
     player = makeHero(start[0], start[1], s);
-    player.fruit = 0; player.keys = 0; player.pearls = 0; player.maps = 0; player.safe = { x: player.x, y: player.y };
-    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target, v: 5 };
+    player.fruit = 0; player.keys = 0; player.pearls = 0; player.maps = 0; player.crystals = 0; player.stars = 0; player.safe = { x: player.x, y: player.y };
+    levelStart = { level: idx, maxHp: player.maxHp, sword: player.sword, time: timeLeft, target, v: 6 };
     store.set('save', levelStart);
     curRoom = roomOf(player);
     roomCache = null; gameOverState = null; deathTimer = 0;
@@ -566,7 +597,11 @@
     if (idx < 2) mentor('start', null, { delay: 3.4, dur: 7, guide: 10 });
     else mentor('task', taskText(), { delay: 3.4, dur: 6 });
   }
-  function taskText() { const t = I18N[lang].tasks; return task.type === 'lanterns' && THEMES[LEVELS[levelIdx].theme].snow ? t.lanternsIce : t[task.type]; }
+  function taskText() {
+    const t = I18N[lang].tasks, th = THEMES[LEVELS[levelIdx].theme];
+    if (task.type === 'lanterns') { if (th.snow) return t.lanternsIce; if (th.out === 'steppe') return t.lanternsHearth; if (th.dark) return t.lanternsCandle; if (th.out === 'crystal') return t.lanternsCrystal; }
+    return t[task.type];
+  }
   function taskProgress() {
     if (!task) return [0, 1];
     switch (task.type) {
@@ -579,6 +614,11 @@
       case 'parrots': case 'musicians': { const a = [...npcs.values()].filter((n) => n.type === (task.type === 'parrots' ? 'parrot' : 'musician')); return [a.filter((n) => n.done).length, a.length]; }
       case 'pearls': return [player ? player.pearls || 0 : 0, pearlTotal];
       case 'treasure': return [(player ? player.maps || 0 : 0) + (chestObj && chestObj.open ? 1 : 0), mapTotal + 1];
+      case 'crystals': return [player ? player.crystals || 0 : 0, crystalTotal];
+      case 'stars': return [player ? player.stars || 0 : 0, starTotal];
+      case 'horses': return [horses.filter((h) => h.tamed).length, horses.length];
+      case 'ghosts': return [ghosts.filter((g) => !g.alive).length, ghosts.length];
+      case 'merchants': { const a = [...npcs.values()].filter((n) => n.type === 'merchant'); return [a.filter((n) => n.done).length, a.length]; }
     }
     return [0, 1];
   }
@@ -664,6 +704,14 @@
     const out = [], fl = (rr, cc) => rr >= 0 && rr < lv.h && isFloor(rr, cc), em = (rr, cc) => !isFloor(rr, cc) && !isWall(rr, cc);
     for (const d of [-1, 1]) {
       const c1 = c + d;
+      if (cellAt(r, c) === 'A' && r >= 2 && isEmpty(r - 1, c) && isEmpty(r - 2, c) && !isWall(r - 1, c1) && !isWall(r, c1)) {
+        if (fl(r - 2, c1) && !isWall(r - 2, c1)) { out.push([r - 2, c1]); continue; }
+        if (fl(r - 1, c1)) { out.push([r - 1, c1]); continue; }
+      }
+      if (cellAt(r, c1) === 'A' && fl(r, c - d)) {
+        if (fl(r, c + 2 * d) && cellAt(r, c + 2 * d) !== 'A') out.push([r, c + 2 * d]);
+        else if (!fl(r, c + 2 * d) && !isWall(r, c + 2 * d) && fl(r, c + 3 * d)) out.push([r, c + 3 * d]);
+      }
       if (isWall(r, c1)) continue;
       if (fl(r, c1)) out.push([r, c1]);
       else {
@@ -1075,6 +1123,29 @@
     for (let i = 0; i < 8; i++) parts.push({ x: e.x + rand(-14, 14), y: e.y - 8, vx: rand(-40, 40), vy: rand(-90, -30), life: 0.5, max: 0.5, col: i % 2 ? '#7dd87d' : '#c8ffb0', g: 200, size: rand(1.4, 2.4) });
     onceHint('leaf', null, { dur: 4.5 });
   }
+  // восходящий поток: поднимает на два яруса и на клетку вперёд
+  function launchUp(e, r, c) {
+    e.x = c * TW + (e.face > 0 ? 14 : 26);
+    startAir(e, e.face * 60, -590, 'jumpRun'); SND.play('whoosh');
+    for (let i = 0; i < 10; i++) parts.push({ x: e.x + rand(-12, 12), y: e.y - rand(0, 30), vx: rand(-15, 15), vy: rand(-160, -90), life: 0.7, max: 0.7, col: i % 2 ? '#e6fbff' : '#bfe8ff', g: 0, size: rand(1.2, 2.2) });
+    onceHint('updraft', null, { dur: 5 });
+  }
+  function windState() {
+    const ph = gameTime % WIND_PERIOD, dir = Math.floor(gameTime / WIND_PERIOD) % 2 ? -1 : 1;
+    const g = ph < 2.4 ? 0 : ph < 3.0 ? (ph - 2.4) / 0.6 * 0.35 : ph < 4.4 ? 1 : Math.max(0, (WIND_PERIOD - ph) / 0.6);
+    return { g, dir };
+  }
+  function bridgeState(r, c) { const ph = (gameTime + c * 0.35 + r * 0.2) % BRIDGE_PERIOD; return ph < 2.8 ? 0 : ph < 3.4 ? 0.5 : 1; }
+  function ghostHit(gh) {
+    if (!gh.alive) return;
+    gh.alive = false; gh.dying = 0; addCoins(5); SND.play('ghostPoof');
+    spark(gh.x, gh.y, 22, '#cfe4ff', 110, 0.8, -40);
+  }
+  function batHit(b) {
+    if (!b.alive) return;
+    b.alive = false; b.dying = 0; addCoins(5); SND.play('batHit');
+    spark(b.x, b.y, 14, '#c77dff', 90, 0.6, 200);
+  }
   function killCrab(cb) {
     if (!cb.alive) return;
     cb.alive = false; cb.dying = 0; addCoins(5); SND.play('crab');
@@ -1273,7 +1344,7 @@
   const CURTAIN_PERIOD = 3.4;
   const CROC_PERIOD = 4.2;
   function crocState(r, c) { const ph = (gameTime + c * 0.83 + r * 0.4) % CROC_PERIOD; return ph < 2.4 ? 0 : ph < 3.0 ? 0.5 : ph < 3.9 ? 1 : 0.5; }
-  const SNAKE_PERIOD = 3.6, UFALL_PERIOD = 3.2;
+  const SNAKE_PERIOD = 3.6, UFALL_PERIOD = 3.2, WIND_PERIOD = 5.0, BRIDGE_PERIOD = 4.6;
   function snakeState(r, c) { const ph = (gameTime + c * 0.71 + r * 0.5) % SNAKE_PERIOD; return ph < 2.2 ? 0 : ph < 2.8 ? 0.5 : 1; }
   function ufallState(r, c) { const ph = (gameTime + c * 0.47 + r * 0.3) % UFALL_PERIOD; return ph < 1.6 ? 0 : ph < 2.1 ? 0.5 : 1; }
   function curtainState(r, c) { const ph = (gameTime + c * 0.61 + r * 0.3) % CURTAIN_PERIOD; return ph < 1.8 ? 0 : ph < 2.3 ? 0.5 : 1; }
@@ -1320,8 +1391,29 @@
       if ((e.maps || 0) >= mapTotal) { chestObj.open = true; SND.play('chest'); addCoins(25); flash = -0.5; spark(chestObj.c * TW + 20, e.y - 30, 34, '#ffd23f', 120, 1.1, 60); }
       else onceHint('needMap', null, { dur: 4 });
     }
+    // v6: кристаллы и осколки звёзд
+    if ((grounded || e.st === 'air') && near(c, 15)) {
+      if (ch === 'D') { setCell(r, c, '_'); e.crystals = (e.crystals || 0) + 1; addCoins(3); SND.play('crystal'); spark(c * TW + 20, e.y - 18, 16, '#d6b8ff', 80, 0.7, 40); onceHint('crystal', null, { dur: 4 }); }
+      else if (ch === 'Z') { setCell(r, c, '_'); e.stars = (e.stars || 0) + 1; addCoins(3); SND.play('starGet'); spark(c * TW + 20, e.y - 20, 18, '#ffe066', 90, 0.8, 20); onceHint('star', null, { dur: 4 }); }
+    }
+    // восходящий поток
+    if (ch === 'A' && grounded && ['run', 'walk'].includes(e.st) && near(c, 14) && isEmpty(r - 1, c) && isEmpty(r - 2, c)) { launchUp(e, r, c); return; }
+    if (ch === 'A' && near(c, 30)) onceHint('updraft', null, { dur: 5 });
+    // кристальный мост
+    if (ch === 'B' && grounded) onceHint('bridge', null, { dur: 5 });
+    if (ch === 'I' && grounded) onceHint('cloud', null, { dur: 4.5 });
+    // степной ветер: порыв сдвигает героя, бег против ветра замедляется
+    if (ch === 'V' && near(c, 30)) onceHint('wind', null, { dur: 5 });
+    if (ch === 'V' && grounded && e.st !== 'dead' && !['fight', 'fstep', 'strike', 'parry', 'blocked', 'fhurt'].includes(e.st)) {
+      const w = windState();
+      if (w.g > 0.85) { moveX(e, w.dir * 70 * dt); if (Math.random() < 0.3) parts.push({ x: e.x - w.dir * 20, y: e.y - rand(10, 60), vx: w.dir * rand(90, 140), vy: rand(-10, 10), life: 0.5, max: 0.5, col: 'rgba(255,255,255,0.8)', g: 0, size: 1.4 }); }
+    }
+    // ковёр-самоход везёт героя
+    if ((ch === '<' || ch === '>') && grounded && e.st !== 'dead' && !['fight', 'fstep', 'strike', 'parry', 'blocked', 'fhurt', 'climb'].includes(e.st)) {
+      moveX(e, (ch === '>' ? 1 : -1) * 55 * dt); onceHint('carpet', null, { dur: 4.5 });
+    }
     // твёрдый берег запоминается: сюда вынесет течение
-    if (grounded && ['stand', 'run', 'walk'].includes(e.st) && near(c, 12) && isFloor(r, c) && !'OUnJ~^cv'.includes(ch)) e.safe = { x: c * TW + 20, y: (r + 1) * TH };
+    if (grounded && ['stand', 'run', 'walk'].includes(e.st) && near(c, 12) && isFloor(r, c) && !'OUnJ~^cvBIA<>V'.includes(ch)) e.safe = { x: c * TW + 20, y: (r + 1) * TH };
     if (ch === 'O' && grounded) onceHint('pad', null, { dur: 4.5 });
     // лист-батут: с разбега подбрасывает на ярус выше
     if (ch === 'J' && e.st === 'run' && near(c, 9)) { bounce(e, r, c); return; }
@@ -1364,7 +1456,7 @@
         if (ru && !ru.solved && Math.abs(e.x - (cc * TW + 20)) < 30 && (cc * TW + 20 - e.x) * e.face > 0) { e.vx = 0; setSt(e, 'stand'); openQuiz('rune', { rune: ru }); return; }
         const np = npcs.get(key(r, cc));
         if (np && !np.done && Math.abs(e.x - (cc * TW + 20)) < 30 && (cc * TW + 20 - e.x) * e.face > 0) {
-          e.vx = 0; setSt(e, 'stand'); np.talk = 1.5; SND.play(np.type === 'parrot' ? 'parrot' : 'dombra');
+          e.vx = 0; setSt(e, 'stand'); np.talk = 1.5; SND.play(np.type === 'parrot' ? 'parrot' : np.type === 'merchant' ? 'merchant' : 'dombra');
           openQuiz('npc', { npc: np }); return;
         }
       }
@@ -1491,13 +1583,14 @@
     }
     for (const [, pd] of pads) {
       const on = p.st !== 'dead' && onGround(p) && rowOf(p.y) === pd.r && colOf(p.x) === pd.c;
-      if (pd.st === 'up') { if (on) { pd.load += dt; if (pd.load > (theme.out === 'island' ? 1.3 : 0.8)) { pd.st = 'sinking'; SND.play('splash'); } } else pd.load = Math.max(0, pd.load - dt); }
-      else if (pd.st === 'sinking') { pd.sink = Math.min(1, pd.sink + dt / 0.45); if (pd.sink >= 1) { pd.st = 'down'; pd.t = 1.8; grid[pd.r][pd.c] = 'R'; } }
+      if (pd.st === 'up') { if (on) { pd.load += dt; if (pd.load > (pd.cloud ? 1.0 : theme.out === 'island' ? 1.3 : 0.8)) { pd.st = 'sinking'; SND.play(pd.cloud ? 'puff' : 'splash'); } } else pd.load = Math.max(0, pd.load - dt); }
+      else if (pd.st === 'sinking') { pd.sink = Math.min(1, pd.sink + dt / 0.45); if (pd.sink >= 1) { pd.st = 'down'; pd.t = pd.cloud ? 2.2 : 1.8; grid[pd.r][pd.c] = pd.cloud ? ' ' : 'R'; } }
       else if (pd.st === 'down') { pd.t -= dt; if (pd.t <= 0) pd.st = 'rising'; }
-      else { pd.sink = Math.max(0, pd.sink - dt / 0.6); if (pd.sink < 0.5) grid[pd.r][pd.c] = 'O'; if (pd.sink <= 0) { pd.st = 'up'; pd.load = 0; } }
+      else { pd.sink = Math.max(0, pd.sink - dt / 0.6); if (pd.sink < 0.5) grid[pd.r][pd.c] = pd.cloud ? 'I' : 'O'; if (pd.sink <= 0) { pd.st = 'up'; pd.load = 0; } }
     }
     for (const [k, v] of leafSquash) { if (v - dt * 2.5 <= 0) leafSquash.delete(k); else leafSquash.set(k, v - dt * 2.5); }
     for (const [, n] of npcs) if (n.talk > 0) n.talk -= dt;
+    updateV6(dt, p);
     // салют над Дворцом песен, когда музыка вернулась
     if (theme.out === 'palace' && task && task.complete) {
       fwT -= dt;
@@ -1509,6 +1602,69 @@
       const rx = curRoom.x * 12, ry = curRoom.y * 3;
       const r = ry + Math.floor(Math.random() * 3), c = rx + Math.floor(Math.random() * 12), ch = cellAt(r, c);
       if (ch === 'T') parts.push({ x: c * TW + 20 + rand(-2, 2), y: r * TH + 24, vx: rand(-8, 8), vy: rand(-40, -20), life: 0.8, max: 0.8, col: '#ffcf6b', g: -10, size: 1.2 });
+    }
+  }
+
+  // v6: мосты мигают, мыши и призраки летают, кони пасутся
+  const FIGHTING = ['fight', 'fstep', 'strike', 'parry', 'blocked', 'fhurt'];
+  function updateV6(dt, p) {
+    for (const [, b] of bridges) {
+      const st = bridgeState(b.r, b.c);
+      if (st !== b.st) {
+        if (st === 1) { grid[b.r][b.c] = b.under; if (Math.abs(p.x - (b.c * TW + 20)) < 120 && rowOf(p.y) === b.r) SND.play('shatter'); }
+        else if (b.st === 1) grid[b.r][b.c] = 'B';
+        b.st = st;
+      }
+    }
+    const alive = p.st !== 'dead';
+    const swing = p.st === 'strike' && p.t > 0.08 && p.t < 0.32;
+    for (const b of bats) {
+      if (!b.alive) { b.dying += dt; b.y += dt * 60; continue; }
+      const k = gameTime + b.ph, nx = b.x0 + Math.sin(k * 0.9) * 34;
+      b.face = nx > b.x ? 1 : -1; b.x = nx; b.y = b.r * TH + 26 + Math.sin(k * 2.1) * 20;
+      const hy = p.y - 34;
+      if (alive && p.inv <= 0 && Math.abs(p.x - b.x) < 14 && b.y > p.y - 66 && b.y < p.y - 4) {
+        SND.play('batScreech'); hurt(p, 1, 'fire', 0); moveX(p, Math.sign(p.x - b.x || 1) * 22);
+        if (p.st !== 'dead') { p.inv = 1.2; if (p.st === 'run') setSt(p, 'stand'); }
+        onceHint('bat', null, { dur: 4.5 });
+      }
+      if (swing && (b.x - p.x) * p.face > 0 && Math.abs(b.x - p.x) < 48 && Math.abs(b.y - hy) < 30) batHit(b);
+      if (alive && Math.abs(p.x - b.x) < 90 && Math.abs(b.y - hy) < 60) onceHint('bat', null, { dur: 4.5 });
+    }
+    for (const g of ghosts) {
+      if (!g.alive) { g.dying += dt; g.y -= dt * 30; continue; }
+      const k = gameTime + g.ph, nx = g.x0 + Math.sin(k * 0.55) * 52;
+      g.face = nx > g.x ? 1 : -1; g.x = nx; g.y = (g.r + 1) * TH - 40 + Math.sin(k * 1.7) * 6;
+      g.a = clamp((0.5 + 0.5 * Math.sin(k * 0.9)) * 1.5 - 0.25, 0.12, 1);
+      if (alive && g.a > 0.55 && p.inv <= 0 && rowOf(p.y) === g.r && Math.abs(p.x - g.x) < 16) {
+        SND.play('ghostWail'); hurt(p, 1, 'fire', 0); moveX(p, Math.sign(p.x - g.x || 1) * 26);
+        if (p.st !== 'dead') { p.inv = 1.2; if (p.st === 'run') setSt(p, 'stand'); }
+      }
+      if (swing && g.a > 0.3 && rowOf(p.y) === g.r && (g.x - p.x) * p.face > 0 && Math.abs(g.x - p.x) < 50) ghostHit(g);
+      if (alive && rowOf(p.y) === g.r && Math.abs(p.x - g.x) < 140) onceHint(p.sword ? 'ghost' : 'ghostNoSword', null, { dur: 5 });
+    }
+    for (const h of horses) {
+      h.t += dt;
+      if (h.tamed) { h.st = 'tamed'; if (Math.abs(p.x - h.x) > 30 && rowOf(p.y) === h.r && alive) { const d = Math.sign(p.x - h.x); const nx = h.x + d * 50 * dt; if (isFloor(h.r, colOf(nx + d * 14)) && !gateBlocks(h.r, colOf(nx + d * 14))) { h.x = nx; h.face = d; } } continue; }
+      const same = alive && rowOf(p.y) === h.r, dx = p.x - h.x, dist = Math.abs(dx);
+      const scared = same && dist < 90 && ['run', 'air', 'skid', 'prep'].includes(p.st);
+      let sp = 0;
+      if (scared) { h.face = dx > 0 ? -1 : 1; sp = 95; h.st = 'run'; if (!h.neighed) { h.neighed = true; SND.play('neigh'); onceHint('horseShy', null, { dur: 5 }); } }
+      else { h.neighed = false; const cyc = h.t % 7; if (cyc < 4) { sp = 26; h.st = 'walk'; } else { sp = 0; h.st = 'graze'; } }
+      if (sp) {
+        const nx = h.x + h.face * sp * dt, ahead = colOf(nx + h.face * 16);
+        if (!isFloor(h.r, ahead) || 'ROI'.includes(cellAt(h.r, ahead)) || gateBlocks(h.r, ahead)) { if (!scared) h.face = -h.face; else h.st = 'graze'; }
+        else h.x = nx;
+      }
+      if (same && dist < 70) onceHint('horse', null, { dur: 5 });
+      if (same && dist < 22 && onGround(p) && !FIGHTING.includes(p.st)) {
+        if (p.st === 'run' && !scared) { p.vx = 0; setSt(p, 'stand'); }
+        if (p.st !== 'run') {
+          h.tamed = true; h.st = 'tamed'; addCoins(10); SND.play('neigh'); flash = -0.3;
+          spark(h.x, h.y - 30, 18, '#ffd23f', 80, 0.8, 40); showMsg(tr('horseTamed'), 2.5);
+          for (let i = 0; i < 4; i++) parts.push({ x: h.x + rand(-8, 8), y: h.y - 40, vx: rand(-10, 10), vy: rand(-50, -30), life: 1, max: 1, col: '#ff5d8f', g: 0, size: 2.4 });
+        }
+      }
     }
   }
 
@@ -1716,10 +1872,10 @@
     // полы (статичные)
     for (let rr = -1; rr < 3; rr++) for (let cc = -1; cc <= 12; cc++) {
       const r = r0 + rr, col = c0 + cc, ch = cellAt(r, col);
-      if (isFloor(r, col) && !'~prPcO'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
+      if (isFloor(r, col) && !'~prPcOBI'.includes(ch)) drawSlab(g, cc * TW, (rr + 1) * TH, r, col, ch);
     }
     // растения на полу: кактусы в оазисе, розы в зверинце, сугробы в зимнем саду, цветы в Лунном саду
-    const kind = { oasis: 'cactus', zoo: 'rose', winter: 'snow', jungle: 'fern', river: 'reed', island: 'starfish', palace: 'tulip' }[th.out] || (levelIdx === 2 ? 'bush' : null);
+    const kind = { oasis: 'cactus', zoo: 'rose', winter: 'snow', jungle: 'fern', river: 'reed', island: 'starfish', palace: 'tulip', crystal: 'shard', steppe: 'grass', sky: 'skyflower', bazaar: 'jar' }[th.out] || (th.dark ? 'candle' : levelIdx === 2 ? 'bush' : null);
     // лианы свисают с кладки в джунглях
     if (th.out === 'jungle') for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
       const r = r0 + rr, col = c0 + cc;
@@ -1728,7 +1884,7 @@
     if (kind) for (let rr = 0; rr < 3; rr++) for (let cc = 0; cc < 12; cc++) {
       const r = r0 + rr, col = c0 + cc;
       if (cellAt(r, col) !== '_' || hash(col * 7 + 3, r * 11) > 0.2) continue;
-      if (!isFloor(r, col - 1) || !isFloor(r, col + 1) || 'RO'.includes(cellAt(r, col - 1)) || 'RO'.includes(cellAt(r, col + 1))) continue;
+      if (!isFloor(r, col - 1) || !isFloor(r, col + 1) || 'ROBI'.includes(cellAt(r, col - 1)) || 'ROBI'.includes(cellAt(r, col + 1))) continue;
       PR.plant(g, hash(col, r) > 0.5 && kind === 'cactus' ? 'bush' : kind, cc * TW + 14 + hash(r, col) * 12, (rr + 1) * TH - 6, col, 0);
     }
   }
@@ -1819,6 +1975,21 @@
     } else if (th.out === 'river') { // мокрый камень: блики
       g.fillStyle = 'rgba(220,250,255,0.45)'; g.fillRect(x + 5 + hash(col, r) * 10, fr - 4, 8, 1); g.fillRect(x + 22, fr - 8, 6, 1);
       g.fillStyle = 'rgba(70,140,90,0.6)'; g.fillRect(x, fr + 6, TW, 2);
+    } else if (th.out === 'crystal') { // аметистовая плита с кристалликами по краю
+      g.fillStyle = 'rgba(200,170,255,0.35)'; g.fillRect(x + 4 + hash(col, r) * 12, fr - 6, 10, 1);
+      for (let i = 0; i < 3; i++) { const v = hash(col * 3 + i, r); if (v > 0.55) { const sx = x + 4 + i * 12 + v * 4; g.fillStyle = ['#b388ff', '#7de2fc', '#ff8fd8'][i]; g.beginPath(); g.moveTo(sx, fr + 9); g.lineTo(sx + 3, fr + 9); g.lineTo(sx + 1.5, fr + 13 + v * 4); g.closePath(); g.fill(); } }
+    } else if (th.out === 'steppe') { // дёрн с травой
+      g.fillStyle = 'rgba(120,150,60,0.75)'; g.fillRect(x, fr - 1, TW, 2.5);
+      g.strokeStyle = 'rgba(200,180,100,0.9)'; g.lineWidth = 0.8;
+      for (let i = 0; i < 6; i++) { const v = hash(col + i, r * 7), gx = x + 2 + i * 7 + v * 3; g.beginPath(); g.moveTo(gx, fr - 1); g.lineTo(gx + 1 - v * 2, fr - 5 - v * 4); g.stroke(); }
+    } else if (th.out === 'sky') { // белый мрамор с золотой нитью и травой по краю
+      g.fillStyle = 'rgba(255,210,90,0.85)'; g.fillRect(x, fr + 4, TW, 1);
+      g.fillStyle = 'rgba(120,200,110,0.85)'; for (let i = 0; i < 5; i++) { const v = hash(col * 5 + i, r); g.beginPath(); g.ellipse(x + 4 + i * 8, fr, 4, 1.6 + v, 0, 0, Math.PI * 2); g.fill(); }
+    } else if (th.out === 'bazaar') { // изразцы
+      for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#2ec4b6' : '#f6e0b0'; g.beginPath(); g.moveTo(x + i * 10 + 5, fr + 1.5); g.lineTo(x + i * 10 + 8, fr + 4.5); g.lineTo(x + i * 10 + 5, fr + 7.5); g.lineTo(x + i * 10 + 2, fr + 4.5); g.closePath(); g.fill(); }
+      g.fillStyle = 'rgba(150,80,40,0.35)'; g.fillRect(x + 6 + hash(col, r) * 20, fr - 6, 7, 1);
+    } else if (th.dark) { // трещины и паутина
+      g.strokeStyle = 'rgba(160,150,200,0.25)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x + 6 + hash(col, r) * 10, fr - 1); g.lineTo(x + 14 + hash(r, col) * 10, fr - 7); g.lineTo(x + 22, fr - 4); g.stroke();
     } else if (th.snow) { // снежная шапка на плитах
       g.fillStyle = '#f7fbff';
       g.beginPath(); g.moveTo(x, fr + 1); g.lineTo(x + DX, fr - DY); g.lineTo(x + TW + DX, fr - DY); g.lineTo(x + TW, fr + 1);
@@ -1890,6 +2061,10 @@
         if (ch === 'P') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,210,63,${0.25 + 0.15 * Math.sin(gameTime * 4)})`; ctx.beginPath(); ctx.ellipse(x + 22, py - 3, 16, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       }
       if (ch === 'c' && rr >= 0) PR.crocodile(ctx, x + 20, yF, gameTime, crocState(r, col), col);
+      // v6: мосты и облака (видны и в соседнем ряду сверху)
+      const bd = bridges.get(key(r, col));
+      if (bd) PR.crystalBridge(ctx, x + 20, yF, gameTime, bd.st === 1 ? 1 : bridgeState(r, col), col, bd.k);
+      if (ch === 'I' || (pads.get(key(r, col)) || {}).cloud) { const pd = pads.get(key(r, col)); if (pd) PR.cloudPad(ctx, x + 20, yF, gameTime, pd.sink, col); }
       if ((ch === 'R' || ch === 'O') && rr >= 0) {
         const pd = pads.get(key(r, col));
         PR.water(ctx, x + 20, yF, gameTime, theme.out === 'island' ? 'sea' : 'river', col, !'RO'.includes(cellAt(r, col - 1)), !'RO'.includes(cellAt(r, col + 1)));
@@ -1897,6 +2072,11 @@
       }
       if (rr < 0) continue;
       if (ch === 'U') PR.waterfall(ctx, x + 20, yTop, yF, gameTime, ufallState(r, col), col);
+      if (ch === 'A') PR.updraft(ctx, x + 20, yF, gameTime, col);
+      if (ch === 'V') { const w = windState(); PR.windGrass(ctx, x + 20, yF, gameTime, w.g, w.dir, col); }
+      if (ch === '<' || ch === '>') PR.carpet(ctx, x + 20, yF, gameTime, ch === '>' ? 1 : -1, col);
+      if (ch === 'D') PR.crystal(ctx, x + 20, yF, gameTime, col);
+      if (ch === 'Z') PR.starPiece(ctx, x + 20, yF, gameTime, col);
       if (ch === 'J') PR.leafPad(ctx, x + 20, yF, gameTime, leafSquash.get(key(r, col)) || 0);
       if (ch === 'n') PR.snakeBush(ctx, x + 20, yF, gameTime, snakeState(r, col), col);
       if (ch === 'L') PR.liana(ctx, x + 26, yTop, 50, gameTime, col);
@@ -1904,12 +2084,13 @@
       if (ch === 'u') PR.pearl(ctx, x + 20, yF, gameTime);
       if (ch === 'j') PR.mapPiece(ctx, x + 20, yF - 18, gameTime, col);
       if (ch === 'X') PR.chest(ctx, x + 20, yF, gameTime, chestObj && chestObj.open);
-      if (ch === 'q' || ch === 'm') {
+      if (ch === 'q' || ch === 'm' || ch === 't') {
         const np = npcs.get(key(r, col)), face = player && player.x > x + 20 ? 1 : -1;
         if (ch === 'q') { PR.perch(ctx, x + 20, yF); PR.parrot(ctx, x + 20, yF - 46, gameTime, face, 1.15, np && np.talk > 0, np ? np.kind : 0); }
+        else if (ch === 't') PR.merchant(ctx, x + 20, yF, gameTime, np ? np.kind : 0, !!(np && np.done), face);
         else PR.musician(ctx, x + 20, yF, gameTime, np ? np.kind : 'dombra', !!(np && np.done), face);
         if (np && !np.done) { // облачко с вопросом
-          const bx = x + 20 + 12, by = yF - (ch === 'q' ? 72 : 52) + Math.sin(gameTime * 3) * 1.5;
+          const bx = x + 20 + 12, by = yF - (ch === 'q' ? 72 : ch === 't' ? 56 : 52) + Math.sin(gameTime * 3) * 1.5;
           ctx.fillStyle = 'rgba(255,248,231,0.94)'; roundRect(bx - 7, by - 8, 14, 14, 5); ctx.fill();
           ctx.beginPath(); ctx.moveTo(bx - 5, by + 5); ctx.lineTo(bx - 9, by + 10); ctx.lineTo(bx - 1, by + 5); ctx.fill();
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 10px "Trebuchet MS", sans-serif'; ctx.fillStyle = '#b5172f'; ctx.fillText('?', bx, by - 0.5);
@@ -1932,7 +2113,7 @@
       if (ch === 'F') PR.fruit(ctx, x + 22, yF - 16, gameTime);
       if (ch === 'k') PR.keyItem(ctx, x + 20, yF - 18, gameTime);
       if (ch === 'o') PR.coin(ctx, x + 20, yF - 16, gameTime);
-      if (ch === 'l') { const ln = lanterns.get(key(r, col)); PR.lantern(ctx, x + 20, yF - 3, ln && ln.lit, gameTime, theme.snow ? 'ice' : 'forge'); }
+      if (ch === 'l') { const ln = lanterns.get(key(r, col)); PR.lantern(ctx, x + 20, yF - 3, ln && ln.lit, gameTime, theme.snow ? 'ice' : theme.out === 'steppe' ? 'hearth' : theme.out === 'bazaar' ? 'paper' : theme.out === 'crystal' ? 'crystal' : theme.dark ? 'candle' : 'forge'); }
       if (ch === 'T') drawFlame(x + 20, yTop + 24, col * 7 + r);
       if (ch === 'G') drawGate(x, yTop, gates.get(key(r, col)));
       if (ch === 'E') drawExit(x, yTop);
@@ -1957,6 +2138,11 @@
   // дерево по теме уровня: пальма (оазис, зверинец), ель (зимний сад), цветущее дерево (остальные)
   function drawTree(x, yF, r, col) {
     if (theme.out === 'winter') { PR.fir(ctx, x, yF - 4, 58, col, gameTime); return; }
+    if (theme.out === 'crystal') { PR.crystalCluster(ctx, x, yF - 2, col, gameTime); return; }
+    if (theme.out === 'steppe') { PR.yurt(ctx, x, yF - 2, col, gameTime); return; }
+    if (theme.out === 'sky') { PR.skyTree(ctx, x, yF - 2, col, gameTime); return; }
+    if (theme.out === 'bazaar') { PR.stall(ctx, x, yF - 2, col, gameTime); return; }
+    if (theme.dark) { PR.candelabra(ctx, x, yF - 2, col, gameTime); return; }
     if (theme.out === 'jungle' || theme.out === 'river') { PR.jungleTree(ctx, x, yF - 2, theme.out === 'jungle' ? 72 : 60, col, gameTime); return; }
     if (theme.out === 'palace') { PR.cypress(ctx, x, yF - 2, 46 + hash(col, r) * 10, col); return; }
     if (theme.out) { PR.palm(ctx, x, yF - 4, 58 + hash(col, r) * 8, col, gameTime, false); return; }
@@ -2215,6 +2401,10 @@
       ctx.save(); if (!cb.alive) { ctx.globalAlpha = Math.max(0, 1 - cb.dying); ctx.translate(cb.x, cb.y - 4); ctx.scale(1, -1); ctx.translate(-cb.x, -cb.y + 4); }
       PR.crab(ctx, cb.x, cb.y, gameTime, cb.face, cb.alive ? cb.ph : 0, 1.1); ctx.restore();
     }
+    const inRoom = (x, y) => Math.floor(x / RW) === rx && Math.floor((y - 1) / RH) === ry;
+    for (const h of horses) if (inRoom(h.x, h.y)) PR.horse(ctx, h.x, h.y, gameTime, h.face, h.st, h.ph, h.coat);
+    for (const b of bats) { if (b.dying > 1) continue; if (!inRoom(b.x, b.y)) continue; ctx.save(); if (!b.alive) ctx.globalAlpha = Math.max(0, 1 - b.dying); PR.bat(ctx, b.x, b.y, gameTime, b.face, b.ph, 1.1); ctx.restore(); }
+    if (!theme.dark) drawGhosts(rx, ry);
     for (const fw of fireworks) PR.firework(ctx, rx * RW + fw.x, ry * RH + fw.y, fw.t, fw.col);
     for (const f of freed) { // освобождённый зверь: крылатые взлетают, остальные убегают
       const fly = f.kind === 'tulpar' || f.kind === 'samruk', k = f.t;
@@ -2229,6 +2419,7 @@
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (theme.dark) drawDarkness(rx, ry);
     // снег в зимнем саду
     if (flakes.length) { ctx.fillStyle = 'rgba(255,255,255,0.85)'; for (const f of flakes) { ctx.globalAlpha = 0.5 + f.s * 0.25; ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1; }
     // виньетка
@@ -2253,6 +2444,37 @@
     if (gameOverState) drawGameOver();
     if (overlay) renderOverlay();
     if (paused) drawPause();
+  }
+  function drawGhosts(rx, ry) {
+    for (const g of ghosts) {
+      if (g.dying > 1.2) continue;
+      if (Math.floor(g.x / RW) !== rx || Math.floor((g.y + 39) / RH) !== ry) continue;
+      PR.ghost(ctx, g.x, g.y, gameTime, g.alive ? g.a : Math.max(0, 1 - g.dying), g.face, g.ph);
+    }
+  }
+  // Замок теней: тьма, в которой видно только то, что освещено
+  function drawDarkness(rx, ry) {
+    const w = Math.round(RW * K), h = Math.round(RH * K);
+    if (!darkCv || darkCv.width !== w || darkCv.height !== h) { darkCv = document.createElement('canvas'); darkCv.width = w; darkCv.height = h; }
+    const g = darkCv.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+    g.setTransform(K, 0, 0, K, 0, 0);
+    g.fillStyle = 'rgba(4,3,12,0.9)'; g.fillRect(0, 0, RW, RH);
+    g.globalCompositeOperation = 'destination-out';
+    const light = (x, y, r, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(0.6, `rgba(0,0,0,${a * 0.75})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const ox = rx * RW, oy = ry * RH, lit = [...lanterns.values()].filter((l) => l.lit).length;
+    light(player.x - ox, player.y - oy - 36, 92 + lit * 6, 1);
+    for (let rr = 0; rr < 3; rr++) for (let cc = -1; cc <= 12; cc++) {
+      const r = ry * 3 + rr, c = rx * 12 + cc, ch = cellAt(r, c), x = cc * TW + 20, y = rr * TH;
+      if (ch === 'T') light(x, y + 26, 52 + Math.sin(gameTime * 9 + c) * 3, 0.85);
+      else if (ch === 'Y') light(x, y + 38, 58 + Math.sin(gameTime * 7 + c) * 3, 0.85);
+      else if (ch === 'E' && exitOpen > 0) light(x, y + 46, 40 + exitOpen * 30, 0.8);
+      else if (ch === 'l') { const ln = lanterns.get(key(r, c)); if (ln && ln.lit) light(x, y + 44, 130, 1); else light(x, y + 50, 16, 0.5); }
+      else if ('wohHsPpQ'.includes(ch)) light(x, y + 62, 14, 0.6);
+    }
+    ctx.drawImage(darkCv, 0, 0, RW, RH);
+    // призраки светятся сами — их видно и в темноте
+    ctx.save(); ctx.translate(-rx * RW, -ry * RH); drawGhosts(rx, ry); drawGuide(); ctx.restore();
   }
   function drawEntity(e) {
     const r = roomOf(e);
@@ -2343,6 +2565,11 @@
     else if (type === 'treasure') { ctx.translate(x, y + 5); ctx.scale(0.42, 0.42); PR.chest(ctx, 0, 0, 0, false); }
     else if (type === 'musicians') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(x - 1, y + 3, 3, 2.2, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(x + 1.2, y - 5, 1.3, 8); ctx.fillRect(x + 1.2, y - 5, 4, 1.5); }
     else if (type === 'lanterns') { ctx.fillStyle = '#ffb347'; ctx.beginPath(); ctx.ellipse(x, y, 3, 5, 0, 0, Math.PI * 2); ctx.fill(); PR.glowAt(ctx, x, y, 10, 'rgba(255,180,80,0.5)'); }
+    else if (type === 'crystals') PR.gemShape(ctx, x, y + 3, 4, '#b388ff');
+    else if (type === 'stars') { ctx.translate(x, y + 20); PR.starPiece(ctx, 0, 0, 0, 0); }
+    else if (type === 'horses') { ctx.translate(x, y + 7); ctx.scale(0.4, 0.4); PR.horse(ctx, 0, 0, 0, 1, 'tamed', 0); }
+    else if (type === 'ghosts') { ctx.translate(x, y + 4); ctx.scale(0.5, 0.5); PR.ghost(ctx, 0, 0, gameTime, 1, 1, 0); }
+    else if (type === 'merchants') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#9b1d2e'; ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillRect(x - 3, y - 1, 6, 2); }
     else if (type === 'guards') { ctx.strokeStyle = '#e9eef7'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.stroke(); ctx.strokeStyle = '#ffcf40'; ctx.beginPath(); ctx.moveTo(x - 5, y + 1); ctx.lineTo(x - 1, y + 5); ctx.stroke(); }
     else { ctx.fillStyle = '#f4e4bc'; ctx.fillRect(x - 5, y - 4, 10, 8); ctx.fillStyle = '#d9c08a'; ctx.fillRect(x - 6, y - 5, 2, 10); ctx.fillRect(x + 4, y - 5, 2, 10); }
     ctx.restore();
@@ -2555,9 +2782,9 @@
       const np = ov.npc;
       if (ok) {
         np.done = true; np.talk = 2.5; addCoins(10); if (timed) timeLeft += 10;
-        SND.play(np.type === 'parrot' ? 'parrot' : np.kind === 'kobyz' ? 'kobyzRiff' : np.kind === 'sybyzgy' ? 'sybyzgy' : 'dombra');
+        SND.play(np.type === 'parrot' ? 'parrot' : np.type === 'merchant' ? 'buy' : np.kind === 'kobyz' ? 'kobyzRiff' : np.kind === 'sybyzgy' ? 'sybyzgy' : 'dombra');
         spark(np.c * TW + 20, (np.r + 1) * TH - 50, 22, np.type === 'parrot' ? '#9be564' : '#ffd23f', 90, 0.9, 0);
-        showMsg(tr(np.type === 'parrot' ? 'parrotThanks' : 'musicianThanks'), 2.5);
+        showMsg(tr(np.type === 'parrot' ? 'parrotThanks' : np.type === 'merchant' ? 'merchantThanks' : 'musicianThanks'), 2.5);
       } else { player.quizCd = 2.5; showMsg(tr('npcTryAgain'), 2.2); moveX(player, -player.face * 12); }
       return;
     }
@@ -2700,7 +2927,7 @@
       return;
     }
     // вопросы
-    const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}`, npc: ov.npc ? tr(ov.npc.type === 'parrot' ? 'parrotTitle' : 'musicianTitle')(I18N[lang].npcNames[ov.npc.type === 'parrot' ? ov.npc.kind : ov.npc.kind]) : '' };
+    const titles = { rune: tr('runeTitle'), boss: tr('spellTitle'), review: `${tr('reviewTitle')}  ${Math.min(ov.n + 1, ov.total)}/${ov.total}`, train: `${tr('trainTitle')} · ${tr('score')(ov.correct, ov.n)}`, npc: ov.npc ? tr(ov.npc.type === 'parrot' ? 'parrotTitle' : ov.npc.type === 'merchant' ? 'merchantTitle' : 'musicianTitle')(I18N[lang].npcNames[ov.npc.type === 'merchant' ? 'm' + ov.npc.kind : ov.npc.kind]) : '' };
     text(titles[ov.kind], cx, 42, 13, ov.kind === 'boss' ? '#ff8fd0' : '#7de2fc', true);
     if (ov.stage === 'done') {
       text(tr('reviewResult')(ov.correct, ov.total), cx, 84, 13, '#ffffff', true);
@@ -2775,7 +3002,8 @@
   function continueGame(s) {
     if (!s.v && s.level === 4) s.level = LEVELS.length - 1; // старое сохранение: башня была пятым уровнем
     else if (s.v === 4 && s.level === 7) s.level = LEVELS.length - 1; // версия 4: башня была восьмым уровнем
-    s.v = 5;
+    else if (s.v === 5 && s.level === 11) s.level = LEVELS.length - 1; // версия 5: башня была двенадцатым уровнем
+    s.v = 6;
     if (s.target && s.target !== lang) target = s.target;
     SND.stopMusic(); timeLeft = s.time || TIME_TOTAL; levelStart = s; scene = 'game'; paused = false; lastMinuteShown = -1;
     loadLevel(s.level, s);
@@ -3291,7 +3519,104 @@
       ctx.restore();
     }
   }
-  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dOasis, scene3dZoo, scene3dWinter, scene3dJungle, scene3dRiver, scene3dIsland, scene3dSongs, scene3dTower];
+  // ───────────── Главы версии 6: пять новых миров, у каждого четыре варианта света и камеры ─────────────
+  function objsAlong(cam, n, spread, near, len, seedK, kindFn) {
+    const objs = [];
+    for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
+      const z0 = i * (len / n) + hash(i, side + seedK) * 30, z = cam.z + 30 + (((z0 - cam.z) % len) + len) % len;
+      objs.push({ x: side * (near + hash(i, side + seedK * 3) * spread), z, seed: i * 3 + side + seedK, side, kind: kindFn(i, side) });
+    }
+    return objs.sort((a, b) => b.z - a.z);
+  }
+  function drawObj3d(cam, o, len, sc, fn) {
+    if (o.z - cam.z < 90) return; // слишком близко к камере — не раздуваем на весь экран
+    const p = P3(cam, o.x, o.y || 0, o.z); if (!p || p.x < -140 || p.x > VW + 140) return;
+    const fog = clamp((o.z - cam.z) / (len - 50), 0, 1);
+    ctx.save(); ctx.globalAlpha = 1 - fog * 0.7; ctx.translate(p.x, p.y); ctx.scale(p.s * sc, p.s * sc); fn(o); ctx.restore();
+  }
+  // 12–15 — Кристальные пещеры: полёт по тоннелю среди светящихся друз
+  function scene3dCrystal(t, v) {
+    skyGrad(['#0c0620', '#06101e', '#140620', '#0a0a24'][v], ['#2a1458', '#123a5a', '#3a1450', '#24124a'][v], '#120a2a');
+    const cam = { x: Math.sin(t * 0.4 + v) * 16, y: -46, z: t * (30 + v * 4), f: 230, hy: 134 };
+    ctx.fillStyle = '#1a0e38'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    const sp = 50, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 18; k >= 0; k--) { const z0 = base + k * sp, z1 = z0 + sp, f = clamp(1 - k / 18, 0, 1); quad(P3(cam, -70, 0, z0), P3(cam, 70, 0, z0), P3(cam, 70, 0, z1), P3(cam, -70, 0, z1), shade(v === 2 ? '#2a6a8a' : '#4a2a8a', -0.6 + f * 0.45)); }
+    // подземная река посередине
+    if (v === 2) for (let k = 18; k >= 0; k--) { const z0 = base + k * sp; const a = P3(cam, -18, 0, z0), b = P3(cam, 18, 0, z0 + sp); if (a && b) { ctx.fillStyle = `rgba(125,226,252,${0.12 + 0.08 * Math.sin(t * 3 + k)})`; ctx.fillRect(Math.min(a.x, b.x), b.y, Math.abs(a.x - b.x) + 8, a.y - b.y); } }
+    for (const o of objsAlong(cam, 24, 90, 70, 1200, 5 + v, (i) => (i % 3 ? 'cluster' : 'stal'))) drawObj3d(cam, o, 1200, 1.7, () => { if (o.kind === 'cluster') PR.crystalCluster(ctx, 0, 0, o.seed, t); else { ctx.fillStyle = '#3a2470'; ctx.beginPath(); ctx.moveTo(-10, -140); ctx.lineTo(10, -140); ctx.lineTo(0, -60 - hash(o.seed, 2) * 40); ctx.closePath(); ctx.fill(); } });
+    for (let i = 0; i < 5 + v; i++) { const k = (t * 0.1 + i * 0.21) % 1; PR.bat(ctx, -20 + k * (VW + 40), 40 + i * 14 + Math.sin(t * 4 + i) * 6, t, 1, i, 1.3 - i * 0.1); }
+    for (let i = 0; i < 36; i++) { const fx = hash(i, 9 + v) * VW, fy = hash(9 + v, i) * H * 0.8, a = 0.3 + 0.7 * Math.abs(Math.sin(t * 2 + i)); glow(fx, fy, 5, i % 2 ? `rgba(180,140,255,${a * 0.5})` : `rgba(125,226,252,${a * 0.5})`); }
+  }
+  // 16–19 — Великая степь: камера скользит над ковылём, бегут табуны, парит беркут
+  function scene3dSteppe(t, v) {
+    const night = v === 3, sunset = v === 1;
+    skyGrad(night ? '#0a1030' : sunset ? '#3a2a6a' : '#2f7fd0', night ? '#3a2a6a' : sunset ? '#f08a4b' : '#9fd3f0', night ? '#5a3a2a' : '#e8c878');
+    if (night) stars(t, 80, 11);
+    const sx = VW * (sunset ? 0.3 : 0.78); glow(sx, sunset ? 110 : 46, 70, night ? 'rgba(220,230,255,0.35)' : 'rgba(255,240,190,0.55)');
+    ctx.fillStyle = night ? '#f4f1e0' : '#fff6d0'; ctx.beginPath(); ctx.arc(sx, sunset ? 110 : 46, night ? 11 : 15, 0, Math.PI * 2); ctx.fill();
+    const cam = { x: Math.sin(t * 0.25 + v) * 30, y: -40, z: t * 60, f: 220, hy: 128 };
+    // горы
+    ctx.fillStyle = night ? '#2a2450' : 'rgba(110,130,180,0.9)'; ctx.beginPath(); ctx.moveTo(0, cam.hy);
+    for (let x = 0; x <= VW; x += 24) ctx.lineTo(x, cam.hy - 18 - Math.abs(Math.sin((x + v * 90 - cam.x) * 0.013)) * 34); ctx.lineTo(VW, cam.hy); ctx.fill();
+    ctx.fillStyle = night ? '#3a3020' : '#d6bc6a'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    const sp = 40, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 22; k >= 0; k--) { const z0 = base + k * sp, f = clamp(1 - k / 22, 0, 1); const a = P3(cam, -400, 0, z0), b = P3(cam, 400, 0, z0); if (a && b) { ctx.fillStyle = shade(night ? '#4a3a26' : '#e0c878', -0.25 + f * 0.2 + (k % 2) * 0.04); ctx.fillRect(0, b.y, VW, 3); } }
+    for (const o of objsAlong(cam, 14, 160, 60, 1400, 7 + v, (i) => (i % 4 === 0 ? 'yurt' : i % 4 === 2 ? 'horse' : 'grass'))) drawObj3d(cam, o, 1400, 1.8, () => { if (o.kind === 'yurt') PR.yurt(ctx, 0, 0, o.seed, t); else if (o.kind === 'horse') PR.horse(ctx, 0, 0, t, o.side, 'run', o.seed, ['#8b5a2b', '#5a3a1a', '#d9b98a'][o.seed % 3]); else PR.plant(ctx, 'grass', 0, 0, o.seed, t); });
+    PR.eagleGlide(ctx, VW * 0.5 + Math.sin(t * 0.5) * VW * 0.3, 52 + Math.sin(t * 0.8) * 10, 2.2, t);
+    for (let i = 0; i < 20; i++) { const ph = (t * 0.5 + i * 0.05) % 1; ctx.strokeStyle = `rgba(255,255,255,${0.25 * (1 - ph)})`; ctx.beginPath(); const yy = 140 + hash(i, 3) * 120; ctx.moveTo(ph * VW, yy); ctx.lineTo(ph * VW + 30, yy - 2); ctx.stroke(); }
+  }
+  // 20–23 — Небесные острова: полёт сквозь облака мимо парящих скал
+  function scene3dSky(t, v) {
+    skyGrad(['#3f7fe0', '#5a4ac0', '#2a5ab0', '#7a3a90'][v], ['#9fd0ff', '#ffb3d1', '#9fe0ff', '#ff9a6a'][v], '#ffe2f0');
+    glow(VW * 0.25, 46, 80, 'rgba(255,250,220,0.5)');
+    for (let i = 0; i < 6; i++) { ctx.strokeStyle = ['rgba(255,80,80,0.25)', 'rgba(255,160,60,0.25)', 'rgba(255,230,80,0.25)', 'rgba(90,220,120,0.25)', 'rgba(80,160,255,0.25)', 'rgba(160,100,255,0.25)'][i]; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(VW * 0.62, H * 1.1, 230 - i * 6, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    const cam = { x: Math.sin(t * 0.3 + v) * 40, y: -20 + Math.sin(t * 0.5) * 10, z: t * 70, f: 220, hy: 140 };
+    const objs = [];
+    for (let i = 0; i < 26; i++) { const z0 = i * 60 + hash(i, v) * 40, z = cam.z + 30 + (((z0 - cam.z) % 1560) + 1560) % 1560; objs.push({ x: (hash(i, 3 + v) - 0.5) * 420, y: (hash(v, i) - 0.5) * 120, z, seed: i, kind: i % 3 ? 'cloud' : 'isle' }); }
+    objs.sort((a, b) => b.z - a.z);
+    for (const o of objs) drawObj3d(cam, o, 1560, 2.0, () => {
+      if (o.kind === 'cloud') { PR.cloudPad(ctx, 0, 0, t, 0, o.seed); PR.cloudPad(ctx, 18, 4, t, 0, o.seed + 1); }
+      else { ctx.fillStyle = '#8a7ab0'; ctx.beginPath(); ctx.moveTo(-30, 0); ctx.lineTo(30, 0); ctx.lineTo(8, 38); ctx.lineTo(-6, 44); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#7ac86a'; ctx.beginPath(); ctx.ellipse(0, 0, 32, 7, 0, 0, Math.PI * 2); ctx.fill(); PR.skyTree(ctx, -6, 0, o.seed, t); PR.starPiece(ctx, 14, 0, t, o.seed); }
+    });
+  }
+  // 24–27 — Базар Шёлкового пути: прогулка между лавками под гирляндами фонарей
+  function scene3dBazaar(t, v) {
+    const eve = v >= 2;
+    skyGrad(eve ? '#1a1040' : '#f08a4b', eve ? '#7a3a6a' : '#ffc46b', eve ? '#3a1a2a' : '#f6dca0');
+    if (eve) stars(t, 50, 17);
+    const cam = { x: Math.sin(t * 0.3) * 10, y: -42, z: t * 34, f: 230, hy: 132 };
+    // купола в конце улицы
+    const dx = VW / 2 - cam.x * 0.1;
+    ctx.fillStyle = eve ? '#2a1a3a' : 'rgba(170,100,60,0.9)'; ctx.fillRect(dx - 70, 80, 140, 52);
+    ctx.fillStyle = eve ? '#1a4a6a' : '#2a9db0'; ctx.beginPath(); ctx.ellipse(dx, 80, 36, 30, 0, Math.PI, 0); ctx.fill();
+    for (const m of [-64, 64]) { ctx.fillStyle = eve ? '#2a1a3a' : '#b8743e'; ctx.fillRect(dx + m - 6, 40, 12, 92); ctx.fillStyle = eve ? '#1a4a6a' : '#2a9db0'; ctx.beginPath(); ctx.arc(dx + m, 40, 7, Math.PI, 0); ctx.fill(); }
+    ctx.fillStyle = eve ? '#3a2030' : '#c89a64'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    const sp = 40, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 20; k >= 0; k--) { const z0 = base + k * sp, z1 = z0 + sp, f = clamp(1 - k / 20, 0, 1); quad(P3(cam, -50, 0, z0), P3(cam, 50, 0, z0), P3(cam, 50, 0, z1), P3(cam, -50, 0, z1), (k + Math.floor(cam.z / sp)) % 2 ? shade('#2a9db0', -0.5 + f * 0.4) : shade('#f6e0b0', -0.5 + f * 0.4)); }
+    for (const o of objsAlong(cam, 16, 30, 70, 1000, 9 + v, (i) => (i % 4 === 1 ? 'merchant' : 'stall'))) drawObj3d(cam, o, 1000, 1.9, () => { if (o.kind === 'stall') PR.stall(ctx, 0, 0, o.seed, t); else PR.merchant(ctx, 0, 0, t, o.seed % 3, true, -o.side); });
+    for (let i = 0; i < 24; i++) { const z = cam.z + 120 + i * 40 - (cam.z % 40); const p = P3(cam, (i % 2 ? -1 : 1) * 30, -110, z); if (!p) continue; glow(p.x, p.y, 14 * p.s * 4, eve ? 'rgba(255,140,80,0.5)' : 'rgba(255,200,120,0.3)'); ctx.fillStyle = ['#ff5d8f', '#ffd23f', '#2ec4b6'][i % 3]; ctx.beginPath(); ctx.ellipse(p.x, p.y, 4 * p.s * 4, 5 * p.s * 4, 0, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // 28–31 — Замок теней: лунная ночь, шпили, свечи в окнах и призраки
+  function scene3dShadow(t, v) {
+    skyGrad('#05040c', ['#2a1f4a', '#1a2a4a', '#3a1a3a', '#2a1a2a'][v], '#0a0814'); stars(t, 70, 23 + v);
+    const mx = VW * 0.72; glow(mx, 50, 70, 'rgba(200,210,255,0.35)'); ctx.fillStyle = '#e8ecff'; ctx.beginPath(); ctx.arc(mx, 50, 16, 0, Math.PI * 2); ctx.fill();
+    const cam = { x: Math.sin(t * 0.2 + v) * 14, y: -50, z: t * 26, f: 240, hy: 140 };
+    // силуэт замка
+    const cx = VW / 2 - cam.x * 0.2, by = 140;
+    ctx.fillStyle = '#0c0a18';
+    ctx.fillRect(cx - 90, by - 50, 180, 50);
+    for (const [ox, hh, w] of [[-90, 90, 22], [-40, 120, 26], [0, 150, 30], [40, 110, 24], [88, 80, 20]]) { ctx.fillRect(cx + ox - w / 2, by - hh, w, hh); ctx.beginPath(); ctx.moveTo(cx + ox - w / 2 - 3, by - hh); ctx.lineTo(cx + ox, by - hh - w * 1.1); ctx.lineTo(cx + ox + w / 2 + 3, by - hh); ctx.fill(); }
+    for (let i = 0; i < 14; i++) { const wx = cx - 80 + hash(i, 4) * 160, wy = by - 20 - hash(4, i) * 110, a = 0.5 + 0.5 * Math.sin(t * 3 + i); ctx.fillStyle = `rgba(255,190,90,${a})`; ctx.fillRect(wx, wy, 3, 5); }
+    ctx.fillStyle = '#100c1c'; ctx.fillRect(0, cam.hy, VW, H - cam.hy);
+    const sp = 45, base = Math.floor(cam.z / sp) * sp;
+    for (let k = 18; k >= 0; k--) { const z0 = base + k * sp, z1 = z0 + sp, f = clamp(1 - k / 18, 0, 1); quad(P3(cam, -36, 0, z0), P3(cam, 36, 0, z0), P3(cam, 36, 0, z1), P3(cam, -36, 0, z1), shade('#3a3456', -0.6 + f * 0.4)); }
+    for (const o of objsAlong(cam, 14, 60, 60, 1100, 13 + v, (i) => (i % 2 ? 'candle' : 'tree'))) drawObj3d(cam, o, 1100, 1.8, () => { if (o.kind === 'candle') PR.candelabra(ctx, 0, 0, o.seed, t); else { ctx.strokeStyle = '#1a1428'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2, -40); ctx.lineTo(-14, -60); ctx.moveTo(-2, -40); ctx.lineTo(10, -66); ctx.moveTo(4, -52); ctx.lineTo(18, -56); ctx.stroke(); } });
+    for (let i = 0; i < 3 + v; i++) { const k = (t * 0.07 + i * 0.3) % 1; PR.ghost(ctx, -30 + k * (VW + 60), 90 + i * 20 + Math.sin(t * 2 + i) * 10, t, 0.5 + 0.4 * Math.sin(t + i), 1, i); }
+    for (let i = 0; i < 30; i++) { const ph = (t * 0.05 + hash(i, 2)) % 1; ctx.fillStyle = `rgba(180,170,220,${0.15 * Math.sin(ph * Math.PI)})`; ctx.fillRect(hash(i, 5) * VW, H - ph * H * 0.6, 40, 2); }
+  }
+  const W6 = [scene3dCrystal, scene3dSteppe, scene3dSky, scene3dBazaar, scene3dShadow];
+  const SCENES_V6 = Array.from({ length: 20 }, (_, i) => (t) => W6[Math.floor(i / 4)](t, i % 4));
+  const SCENES3D = [scene3dCity, scene3dPalace, scene3dGarden, scene3dForge, scene3dOasis, scene3dZoo, scene3dWinter, scene3dJungle, scene3dRiver, scene3dIsland, scene3dSongs, ...SCENES_V6, scene3dTower];
   function renderChapter() {
     ctx.setTransform(K, 0, 0, K, 0, 0); buttons.length = 0;
     const c = chapter; if (!c) return;
@@ -3566,6 +3891,7 @@
     get overlay() { return overlay; }, answer, runes: () => [...runes.values()].map((r) => ({ c: r.c, open: +r.open.toFixed(2), solved: r.solved })), setTarget: (t) => { target = t; }, openTraining, scene: (s) => { scene = s; menuT = 0; }, chapter: (i) => startChapter(i, () => { scene = 'game'; loadLevel(i, { maxHp: 3, sword: true }); }), get track() { return SND.track; }, showGoalHint,
     get coins() { return wallet; }, addCoins, get task() { return task && { type: task.type, complete: task.complete, progress: taskProgress() }; }, openBuild, buildPick, setFx: (m) => { fxMode = m; },
     get equip() { return equip; }, wardAct: (cat, id) => wardAct({ cat, id, price: (cat === 'skin' ? SKINS : cat === 'trail' ? TRAILS : PETS)[id].price }), irisT: () => irisT, setGameTime: (t) => { gameTime = t; },
+    v6: () => ({ bridges: [...bridges.values()].map((b) => ({ r: b.r, c: b.c, st: b.st, cell: grid[b.r][b.c] })), bats: bats.map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), alive: b.alive })), horses: horses.map((h) => ({ x: Math.round(h.x), r: h.r, tamed: h.tamed, st: h.st })), ghosts: ghosts.map((g) => ({ x: Math.round(g.x), a: +g.a.toFixed(2), alive: g.alive })), crystals: player.crystals, stars: player.stars, crystalTotal, starTotal, wind: windState(), progress: taskProgress(), task: task && task.type, st: player.st, x: Math.round(player.x), y: Math.round(player.y), hp: player.hp }),
     v5: () => ({ npcs: [...npcs.values()].map((n) => ({ r: n.r, c: n.c, type: n.type, kind: n.kind, done: n.done })), crabs: crabs.map((c) => ({ x: Math.round(c.x), r: c.r, alive: c.alive })), pads: [...pads.values()].map((d) => ({ r: d.r, c: d.c, st: d.st, sink: +d.sink.toFixed(2) })), chest: chestObj && chestObj.open, pearls: player.pearls, maps: player.maps, pearlTotal, mapTotal, safe: player.safe, fireworks: fireworks.length, cell: (r, c) => cellAt(r, c) })
   };
 

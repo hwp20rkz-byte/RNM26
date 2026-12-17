@@ -498,7 +498,8 @@ window.AQ_I18N = {
 })(window.AQ_I18N);
 // ───────────── Версия 5: джунгли, река водопадов, черепаший остров, Дворец песен ─────────────
 (function (T) {
-  const tower = (lang, title) => ({ title, lines: T[lang].chapters[7].lines });
+  const towerLines5 = { ru: T.ru.chapters[7].lines, en: T.en.chapters[7].lines, kk: T.kk.chapters[7].lines };
+  const tower = (lang, title) => ({ title, lines: towerLines5[lang] });
   const ins = (arr, items) => arr.slice(0, 7).concat(items, arr.slice(7));
   // ru
   Object.assign(T.ru, {
@@ -602,4 +603,171 @@ window.AQ_I18N = {
     { title: '11-тарау. Әндер сарайы', lines: ['Әндер сарайында домбыра, қобыз, сыбызғы үнсіз қалды.', 'Музыканттар әндерінің сөзін ұмытты.', 'Оларға көмектес — сонда сарай үстінде', 'мерекелік отшашу атылады!'] }
   ]);
   T.kk.chapters[11] = tower('kk', '12-тарау. Көк мұнара');
+})(window.AQ_I18N);
+
+// ───────────── Версия 6: пять новых миров (уровни 12–31), башня становится 32-й ─────────────
+(function (T) {
+  const towerLines = { ru: T.ru.chapters[11].lines, en: T.en.chapters[11].lines, kk: T.kk.chapters[11].lines };
+  const tower = (lang, title) => ({ title, lines: towerLines[lang] });
+  const ins = (arr, items) => arr.slice(0, 11).concat(items, arr.slice(11));
+  const CH = (title, a, b, c, d) => ({ title, lines: [a, b, c, d] });
+  // ru
+  Object.assign(T.ru, {
+    levelNames: ins(T.ru.levelNames, ['Кристальный грот', 'Пещера летучих мышей', 'Подземное озеро', 'Сердце жеоды',
+      'Ковыльная степь', 'Стойбище кочевников', 'Ветреный перевал', 'Курган батыров',
+      'Облачные пастбища', 'Ущелье восходящих ветров', 'Радужный мост', 'Громовая цитадель',
+      'Большой базар', 'Караван-сарай', 'Пряный ряд', 'Сокровищница хана',
+      'Врата тени', 'Зал призраков', 'Зеркальный лабиринт', 'Трон теней']),
+    starsTotal: (n) => `Звёзды: ${n} из 96`,
+    learnedWords: (n) => `Выучено слов: ${n} из 256`,
+    merchantThanks: 'Купец доволен — торг состоялся! +10 монет',
+    merchantTitle: (n) => `${n} торгуется`,
+    horseTamed: 'Конь приручён! +10 монет'
+  });
+  Object.assign(T.ru.npcNames, { m0: 'Купец Жомарт', m1: 'Ткачиха Айсулу', m2: 'Пряник-ага' });
+  Object.assign(T.ru.tasks, { crystals: 'Собери все кристаллы', horses: 'Приручи всех коней', stars: 'Собери осколки звёзд', merchants: 'Поторгуйся со всеми купцами', ghosts: 'Освободи всех призраков',
+    lanternsHearth: 'Разожги все очаги', lanternsCandle: 'Зажги все свечи', lanternsCrystal: 'Пробуди все кристальные лампы' });
+  Object.assign(T.ru.hints, {
+    bridge: 'Кристальный мост! Он мерцает и исчезает. Когда светится ярко — беги, когда тускнеет — жди.',
+    bat: 'Летучая мышь! Она кружит туда-сюда. Взмах меча прогонит её, а можно и проскочить, пока она наверху.',
+    wind: 'Порыв ветра! Он толкает тебя по земле. Переждать можно, присев или прижавшись к стене.',
+    horse: 'Дикий конь! Если бежать — он испугается. Подойди к нему шагом, и он станет твоим другом.',
+    horseShy: 'Конь испугался бега! Подходи медленно, шагом.',
+    updraft: 'Восходящий поток! Шагни в него — и ветер поднимет тебя на два яруса вверх.',
+    cloud: 'Облако держит недолго: постоял — и оно растаяло. Скоро оно вернётся.',
+    carpet: 'Ковёр-дорожка едет сам! Иди по ходу — ускоришься, против хода — придётся потрудиться.',
+    ghost: 'Призрак! Пока он прозрачный — не опасен. Когда проявится — бей мечом или обходи.',
+    ghostNoSword: 'Призрак! Без меча его не прогнать — дождись, пока он побледнеет, и проходи.',
+    crystal: 'Кристалл! Собери все — и грот засияет снова.',
+    star: 'Осколок звезды! Собери все — и небо загорится.'
+  });
+  T.ru.chapters = ins(T.ru.chapters, [
+    CH('Глава 12. Кристальный грот', 'Под Дворцом песен открылся тайный ход.', 'Он ведёт в гроты, где растут живые кристаллы.', 'Қарахан погасил их свет — собери кристаллы,', 'и пещера снова засияет.'),
+    CH('Глава 13. Пещера летучих мышей', 'Глубже — пещера, полная летучих мышей.', 'Их крики сбивают с пути, а мосты из кристалла', 'то появляются, то исчезают.', 'Найди все монеты и путь наверх.'),
+    CH('Глава 14. Подземное озеро', 'Тёмная вода спит под сводами пещеры.', 'Когда-то здесь горели кристальные лампы.', 'Пробуди их одну за другой —', 'и по озеру пройдёт свет.'),
+    CH('Глава 15. Сердце жеоды', 'В сердце огромной жеоды —', 'стражи Қарахана в кристальной броне.', 'Победи их всех,', 'и выход из подземелья откроется.'),
+    CH('Глава 16. Ковыльная степь', 'Из-под земли Ерлан вышел в бескрайнюю степь.', 'Дикие кони разбежались, испуганные колдуном.', 'Не гонись за ними — подойди спокойно,', 'и каждый конь вернётся в табун.'),
+    CH('Глава 17. Стойбище кочевников', 'В стойбище погасли все очаги:', 'холодный ветер Қарахана задул огонь в юртах.', 'Разожги очаги — и кочевники', 'расскажут тебе дорогу дальше.'),
+    CH('Глава 18. Ветреный перевал', 'Путь через горы лежит по узким тропам.', 'Здесь дуют злые ветра и летают мыши.', 'Собери монеты, держись за камни', 'и не дай ветру сбросить тебя.'),
+    CH('Глава 19. Курган батыров', 'На кургане спят древние батыры.', 'Их свитки хранят слова мудрости.', 'Прочитай их все, чтобы получить', 'благословение героев.'),
+    CH('Глава 20. Облачные пастбища', 'Восходящий ветер поднял Ерлана к облакам.', 'Здесь пасутся облачные овцы,', 'а звёзды рассыпались осколками.', 'Собери их — и небо загорится.'),
+    CH('Глава 21. Ущелье восходящих ветров', 'Между облачными островами — глубокие ущелья.', 'Шагай в восходящие потоки,', 'и ветер поднимет тебя вверх.', 'Не упусти ни одной монеты!'),
+    CH('Глава 22. Радужный мост', 'Над пропастью встала радуга,', 'но Қарахан разбил её на звёздные осколки.', 'Собери их все —', 'и мост снова станет целым.'),
+    CH('Глава 23. Громовая цитадель', 'В грозовой крепости правят стражи бури.', 'Гром гремит, молнии сверкают.', 'Одолей всех стражей —', 'и небо очистится.'),
+    CH('Глава 24. Большой базар', 'Спустившись с неба, Ерлан попал на базар.', 'Купцы забыли слова и не могут торговать.', 'Помоги каждому найти верное слово —', 'и базар снова зашумит.'),
+    CH('Глава 25. Караван-сарай', 'В караван-сарае Қарахан запер', 'животных из каравана в клетки.', 'Освободи их всех,', 'и караван продолжит путь.'),
+    CH('Глава 26. Пряный ряд', 'Ряды с пряностями тянутся без конца,', 'а ковры-дорожки сами везут покупателей.', 'Собери все монеты', 'и не заблудись среди лавок.'),
+    CH('Глава 27. Сокровищница хана', 'Под базаром спрятана сокровищница хана.', 'Её карта разорвана на части.', 'Собери карту, открой сундук —', 'и сокровище вернётся народу.'),
+    CH('Глава 28. Врата тени', 'Последний путь к башне лежит через замок теней.', 'Здесь вечная ночь и холодный мрак.', 'Зажги все свечи —', 'и ворота откроются.'),
+    CH('Глава 29. Зал призраков', 'В замке бродят призраки —', 'заколдованные слуги старого хана.', 'Освободи их всех взмахом меча,', 'и они наконец обретут покой.'),
+    CH('Глава 30. Зеркальный лабиринт', 'Зеркала путают дорогу.', 'Только мудрые слова', 'укажут верный путь —', 'прочитай все свитки.'),
+    CH('Глава 31. Трон теней', 'Тёмный трон охраняют самые сильные стражи.', 'Победи их всех —', 'и путь к Небесной башне', 'наконец откроется.')
+  ]);
+  T.ru.chapters[31] = tower('ru', 'Глава 32. Небесная башня');
+  // en
+  Object.assign(T.en, {
+    levelNames: ins(T.en.levelNames, ['Crystal Grotto', 'Bat Cavern', 'Underground Lake', 'Heart of the Geode',
+      'Feather-Grass Steppe', 'Nomad Camp', 'Windy Pass', 'Kurgan of the Batyrs',
+      'Cloud Pastures', 'Updraft Gorge', 'Rainbow Bridge', 'Thunder Citadel',
+      'Grand Bazaar', 'Caravanserai', 'Spice Row', "The Khan's Treasury",
+      'Gates of Shadow', 'Hall of Ghosts', 'Mirror Labyrinth', 'Throne of Shadows']),
+    starsTotal: (n) => `Stars: ${n} of 96`,
+    learnedWords: (n) => `Words learned: ${n} of 256`,
+    merchantThanks: 'The merchant is happy: deal done! +10 coins',
+    merchantTitle: (n) => `${n} is bargaining`,
+    horseTamed: 'The horse is tamed! +10 coins'
+  });
+  Object.assign(T.en.npcNames, { m0: 'Zhomart the merchant', m1: 'Aisulu the weaver', m2: 'Uncle Spice' });
+  Object.assign(T.en.tasks, { crystals: 'Collect all the crystals', horses: 'Tame all the horses', stars: 'Gather the star shards', merchants: 'Bargain with every merchant', ghosts: 'Free all the ghosts',
+    lanternsHearth: 'Light every hearth', lanternsCandle: 'Light all the candles', lanternsCrystal: 'Wake all the crystal lamps' });
+  Object.assign(T.en.hints, {
+    bridge: 'A crystal bridge! It flickers and vanishes. Run while it glows bright; wait when it fades.',
+    bat: 'A bat! It swoops back and forth. A sword swing drives it off, or slip past while it is up high.',
+    wind: 'A gust of wind! It pushes you along the ground. Wait it out by crouching or pressing against a wall.',
+    horse: 'A wild horse! If you run, it gets scared. Walk up to it and it will become your friend.',
+    horseShy: 'The horse was scared by your running! Approach slowly, at a walk.',
+    updraft: 'An updraft! Step into it and the wind will lift you two levels up.',
+    cloud: 'A cloud only holds you briefly: stand on it and it melts. It will come back soon.',
+    carpet: 'The carpet runner moves by itself! Go with it to speed up; against it is hard work.',
+    ghost: 'A ghost! While it is see-through it is harmless. When it appears, strike with your sword or go around.',
+    ghostNoSword: 'A ghost! Without a sword you cannot banish it. Wait for it to fade, then pass.',
+    crystal: 'A crystal! Collect them all and the grotto will shine again.',
+    star: 'A star shard! Collect them all and the sky will light up.'
+  });
+  T.en.chapters = ins(T.en.chapters, [
+    CH('Chapter 12. Crystal Grotto', 'A secret passage opened under the Palace of Songs.', 'It leads to grottoes where living crystals grow.', 'Qarakhan put out their light. Collect the crystals', 'and the cave will shine again.'),
+    CH('Chapter 13. Bat Cavern', 'Deeper down lies a cavern full of bats.', 'Their cries lead travellers astray, and crystal bridges', 'appear and disappear.', 'Find every coin and the way up.'),
+    CH('Chapter 14. Underground Lake', 'Dark water sleeps beneath the cave vaults.', 'Crystal lamps once burned here.', 'Wake them one by one', 'and light will cross the lake.'),
+    CH('Chapter 15. Heart of the Geode', 'In the heart of a giant geode stand', "Qarakhan's guards in crystal armour.", 'Defeat them all', 'and the way out of the deep will open.'),
+    CH('Chapter 16. Feather-Grass Steppe', 'From under the ground Erlan stepped into the endless steppe.', 'The wild horses fled, frightened by the sorcerer.', "Don't chase them; approach calmly", 'and every horse will return to the herd.'),
+    CH('Chapter 17. Nomad Camp', 'Every hearth in the camp has gone out:', "Qarakhan's cold wind blew out the fires in the yurts.", 'Light the hearths and the nomads', 'will show you the way on.'),
+    CH('Chapter 18. Windy Pass', 'The way across the mountains follows narrow paths.', 'Fierce winds blow here and bats fly.', 'Collect the coins, hold on to the rocks', "and don't let the wind throw you off."),
+    CH('Chapter 19. Kurgan of the Batyrs', 'Ancient batyrs sleep in the kurgan.', 'Their scrolls keep words of wisdom.', 'Read them all to receive', "the heroes' blessing."),
+    CH('Chapter 20. Cloud Pastures', 'A rising wind carried Erlan up to the clouds.', 'Cloud sheep graze here,', 'and the stars have shattered into shards.', 'Gather them and the sky will light up.'),
+    CH('Chapter 21. Updraft Gorge', 'Deep gorges lie between the cloud islands.', 'Step into the updrafts', 'and the wind will lift you high.', "Don't miss a single coin!"),
+    CH('Chapter 22. Rainbow Bridge', 'A rainbow rose over the abyss,', 'but Qarakhan broke it into star shards.', 'Gather them all', 'and the bridge will be whole again.'),
+    CH('Chapter 23. Thunder Citadel', 'Storm guards rule the thunder fortress.', 'Thunder roars and lightning flashes.', 'Defeat all the guards', 'and the sky will clear.'),
+    CH('Chapter 24. Grand Bazaar', 'Coming down from the sky, Erlan reached the bazaar.', 'The merchants forgot their words and cannot trade.', 'Help each of them find the right word', 'and the bazaar will bustle again.'),
+    CH('Chapter 25. Caravanserai', 'In the caravanserai Qarakhan locked', "the caravan's animals in cages.", 'Set them all free', 'and the caravan will go on its way.'),
+    CH('Chapter 26. Spice Row', 'Rows of spice stalls stretch on and on,', 'and carpet runners carry the shoppers along.', 'Collect all the coins', "and don't get lost among the stalls."),
+    CH("Chapter 27. The Khan's Treasury", "The khan's treasury is hidden beneath the bazaar.", 'Its map has been torn to pieces.', 'Assemble the map, open the chest', 'and the treasure will return to the people.'),
+    CH('Chapter 28. Gates of Shadow', 'The last road to the tower runs through the castle of shadows.', 'Here it is always night and cold gloom.', 'Light all the candles', 'and the gates will open.'),
+    CH('Chapter 29. Hall of Ghosts', 'Ghosts wander the castle:', "the bewitched servants of the old khan.", 'Free them all with a swing of your sword', 'and they will finally find peace.'),
+    CH('Chapter 30. Mirror Labyrinth', 'Mirrors confuse the road.', 'Only words of wisdom', 'will show the true path:', 'read all the scrolls.'),
+    CH('Chapter 31. Throne of Shadows', 'The strongest guards protect the dark throne.', 'Defeat them all', 'and the road to the Sky Tower', 'will finally open.')
+  ]);
+  T.en.chapters[31] = tower('en', 'Chapter 32. The Sky Tower');
+  // kk
+  Object.assign(T.kk, {
+    levelNames: ins(T.kk.levelNames, ['Кристалл үңгір', 'Жарқанат үңгірі', 'Жерасты көлі', 'Жеода жүрегі',
+      'Боз далалы қиыр', 'Көшпенділер қонысы', 'Желді асу', 'Батырлар қорғаны',
+      'Бұлтты жайылым', 'Өрлеме жел шатқалы', 'Кемпірқосақ көпір', 'Найзағай қамалы',
+      'Ұлы базар', 'Керуен сарай', 'Дәмдеуіш қатары', 'Хан қазынасы',
+      'Көлеңке қақпасы', 'Елестер залы', 'Айналы лабиринт', 'Көлеңкелер тағы']),
+    starsTotal: (n) => `Жұлдыз: 96 ішінен ${n}`,
+    learnedWords: (n) => `Үйренілген сөз: 256 ішінен ${n}`,
+    merchantThanks: 'Саудагер риза — сауда болды! +10 тиын',
+    merchantTitle: (n) => `${n} саудаласып тұр`,
+    horseTamed: 'Ат қолға үйретілді! +10 тиын'
+  });
+  Object.assign(T.kk.npcNames, { m0: 'Саудагер Жомарт', m1: 'Тоқымашы Айсұлу', m2: 'Дәмді аға' });
+  Object.assign(T.kk.tasks, { crystals: 'Барлық кристалды жина', horses: 'Барлық атты қолға үйрет', stars: 'Жұлдыз сынықтарын жина', merchants: 'Барлық саудагермен саудалас', ghosts: 'Барлық елесті азат ет',
+    lanternsHearth: 'Барлық ошақты жақ', lanternsCandle: 'Барлық шырақты жақ', lanternsCrystal: 'Барлық кристалл шамды ояту' });
+  Object.assign(T.kk.hints, {
+    bridge: 'Кристалл көпір! Ол жыпылықтап, жоғалады. Жарқырағанда жүгір, күңгірттенгенде күт.',
+    bat: 'Жарқанат! Ол әрі-бері ұшады. Қылышпен сілтесең қашады, не ол жоғарыда тұрғанда өтіп кет.',
+    wind: 'Екпінді жел! Ол сені жермен итереді. Отырып не қабырғаға тығылып күт.',
+    horse: 'Асау ат! Жүгірсең, үркеді. Жаяу жақында — ол саған дос болады.',
+    horseShy: 'Ат жүгіруден үркіп кетті! Ақырын, жаяу жақында.',
+    updraft: 'Өрлеме ағын! Оған қадам бас — жел сені екі қабат жоғары көтереді.',
+    cloud: 'Бұлт ұзақ ұстамайды: тұрсаң — еріп кетеді. Ол көп ұзамай қайтады.',
+    carpet: 'Кілем-жол өзі жүреді! Бағытымен жүрсең — жылдамдайсың, қарсы жүрсең — қиын.',
+    ghost: 'Елес! Мөлдір кезінде қауіпсіз. Көрінгенде қылышпен ұр не айналып өт.',
+    ghostNoSword: 'Елес! Қылышсыз оны қуа алмайсың — ол бозарғанша күтіп, өт.',
+    crystal: 'Кристалл! Барлығын жина — үңгір қайта жарқырайды.',
+    star: 'Жұлдыз сынығы! Барлығын жина — аспан жанады.'
+  });
+  T.kk.chapters = ins(T.kk.chapters, [
+    CH('12-тарау. Кристалл үңгір', 'Әндер сарайының астынан құпия жол ашылды.', 'Ол тірі кристалдар өсетін үңгірлерге апарады.', 'Қарахан олардың жарығын сөндірді — кристалдарды жина,', 'үңгір қайта жарқырайды.'),
+    CH('13-тарау. Жарқанат үңгірі', 'Тереңде — жарқанатқа толы үңгір.', 'Олардың шуы адастырады, ал кристалл көпірлер', 'бірде пайда болып, бірде жоғалады.', 'Барлық тиынды тап та, жоғары шық.'),
+    CH('14-тарау. Жерасты көлі', 'Үңгір күмбезінің астында қара су ұйықтап жатыр.', 'Бір кезде мұнда кристалл шамдар жанған.', 'Оларды бір-бірлеп ояту —', 'көл бетіне жарық түседі.'),
+    CH('15-тарау. Жеода жүрегі', 'Алып жеоданың жүрегінде —', 'кристалл сауытты Қарахан күзетшілері.', 'Барлығын жең,', 'сонда жерастынан шығар жол ашылады.'),
+    CH('16-тарау. Боз далалы қиыр', 'Жерастынан Ерлан шексіз далаға шықты.', 'Асау аттар сиқыршыдан үркіп, қашып кетті.', 'Оларды қума — байсалды жақында,', 'әр ат үйірге қайтады.'),
+    CH('17-тарау. Көшпенділер қонысы', 'Қоныста барлық ошақ сөнді:', 'Қараханның суық желі киіз үйлердегі отты сөндірді.', 'Ошақтарды жақ — көшпенділер', 'саған әрі қарайғы жолды көрсетеді.'),
+    CH('18-тарау. Желді асу', 'Тау асатын жол тар соқпақпен өтеді.', 'Мұнда қатты жел соғып, жарқанаттар ұшады.', 'Тиындарды жина, тасқа жабыс,', 'желге құлатпа.'),
+    CH('19-тарау. Батырлар қорғаны', 'Қорғанда ежелгі батырлар ұйықтап жатыр.', 'Олардың шиыршықтары даналық сөздерін сақтайды.', 'Барлығын оқы, сонда', 'батырлардың батасын аласың.'),
+    CH('20-тарау. Бұлтты жайылым', 'Өрлеме жел Ерланды бұлттарға көтерді.', 'Мұнда бұлт қойлар жайылып жүр,', 'ал жұлдыздар сынықтарға шашылған.', 'Оларды жина — аспан жанады.'),
+    CH('21-тарау. Өрлеме жел шатқалы', 'Бұлт аралдарының арасында терең шатқалдар бар.', 'Өрлеме ағындарға қадам бас,', 'жел сені биікке көтереді.', 'Бір тиынды да қалдырма!'),
+    CH('22-тарау. Кемпірқосақ көпір', 'Құздың үстінде кемпірқосақ тұрды,', 'бірақ Қарахан оны жұлдыз сынықтарына бөлді.', 'Барлығын жина —', 'көпір қайта бүтін болады.'),
+    CH('23-тарау. Найзағай қамалы', 'Дауыл қамалын дауыл күзетшілері билейді.', 'Күн күркіреп, найзағай жарқылдайды.', 'Барлық күзетшіні жең —', 'аспан ашылады.'),
+    CH('24-тарау. Ұлы базар', 'Аспаннан түскен Ерлан базарға келді.', 'Саудагерлер сөздерін ұмытып, сауда жасай алмайды.', 'Әрқайсысына дұрыс сөзді тауып бер —', 'базар қайта гуілдейді.'),
+    CH('25-тарау. Керуен сарай', 'Керуен сарайда Қарахан', 'керуеннің жануарларын торға қамады.', 'Барлығын босат,', 'керуен жолын жалғастырады.'),
+    CH('26-тарау. Дәмдеуіш қатары', 'Дәмдеуіш дүкендерінің қатары шексіз созылады,', 'ал кілем-жолдар сатып алушыларды өздері тасиды.', 'Барлық тиынды жина', 'және дүкендер арасында адасып қалма.'),
+    CH('27-тарау. Хан қазынасы', 'Базар астында ханның қазынасы жасырылған.', 'Оның картасы бөліктерге жыртылған.', 'Картаны құрап, сандықты аш —', 'қазына халыққа қайтады.'),
+    CH('28-тарау. Көлеңке қақпасы', 'Мұнараға соңғы жол көлеңке қамалы арқылы өтеді.', 'Мұнда мәңгі түн мен суық қараңғылық.', 'Барлық шырақты жақ —', 'қақпа ашылады.'),
+    CH('29-тарау. Елестер залы', 'Қамалда елестер кезіп жүр —', 'кәрі ханның сиқырланған қызметшілері.', 'Барлығын қылышпен азат ет,', 'сонда олар ақыры тыныштық табады.'),
+    CH('30-тарау. Айналы лабиринт', 'Айналар жолды шатастырады.', 'Тек даналық сөздері ғана', 'дұрыс жолды көрсетеді —', 'барлық шиыршықты оқы.'),
+    CH('31-тарау. Көлеңкелер тағы', 'Қара тақты ең күшті күзетшілер қорғайды.', 'Барлығын жең —', 'сонда Аспан мұнарасына жол', 'ақыры ашылады.')
+  ]);
+  T.kk.chapters[31] = tower('kk', '32-тарау. Көк мұнара');
 })(window.AQ_I18N);
