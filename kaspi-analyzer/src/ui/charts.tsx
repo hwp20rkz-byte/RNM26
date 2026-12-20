@@ -145,3 +145,43 @@ export function HBars({ rows }: { rows: { label: string; value: number }[] }) {
     </div>
   );
 }
+
+/** История минимальной цены конкурентов по снимкам рынка (одна серия) + ваша цена пунктиром. */
+export function PriceHistory({ points, myPrice }: { points: { at: string; min: number }[]; myPrice: number }) {
+  const [hi, setHi] = useState<number | null>(null);
+  if (points.length < 2) return null;
+  const W = 340;
+  const H = 140;
+  const pad = { l: 8, r: 8, t: 12, b: 22 };
+  const ts = points.map((p) => Date.parse(p.at));
+  const vs = points.map((p) => p.min);
+  const t0 = Math.min(...ts);
+  const t1 = Math.max(...ts);
+  const v0 = Math.min(...vs, myPrice) * 0.97;
+  const v1 = Math.max(...vs, myPrice) * 1.03;
+  const sx = (t: number) => pad.l + ((t - t0) / (t1 - t0 || 1)) * (W - pad.l - pad.r);
+  const sy = (v: number) => pad.t + (1 - (v - v0) / (v1 - v0 || 1)) * (H - pad.t - pad.b);
+  const d = points.map((p, i) => `${i ? "L" : "M"}${sx(ts[i]).toFixed(1)},${sy(p.min).toFixed(1)}`).join("");
+  const fmt = (t: number) => new Date(t).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  const h = hi != null ? points[hi] : null;
+  return (
+    <div style={{ position: "relative" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="История минимальной цены конкурентов" style={{ display: "block" }}>
+        <line x1={pad.l} x2={W - pad.r} y1={sy(myPrice)} y2={sy(myPrice)} stroke="var(--neutral-400)" strokeDasharray="4 4" />
+        <path d={d} fill="none" stroke="var(--series-1)" strokeWidth={2} />
+        {points.map((p, i) => (
+          <circle key={i} cx={sx(ts[i])} cy={sy(p.min)} r={hi === i ? 6 : 4} fill="var(--series-1)" stroke="var(--surface)" strokeWidth={2}
+            onPointerEnter={() => setHi(i)} onPointerDown={() => setHi(i)} onPointerLeave={() => setHi(null)} style={{ cursor: "pointer" }} />
+        ))}
+        <text x={pad.l} y={H - 6} fontSize="11" fill="var(--text-muted)">{fmt(t0)}</text>
+        <text x={W - pad.r} y={H - 6} fontSize="11" fill="var(--text-muted)" textAnchor="end">{fmt(t1)}</text>
+      </svg>
+      {h && hi != null && (
+        <div className="tooltip" style={{ left: `${(sx(ts[hi]) / W) * 100}%`, top: `${(sy(h.min) / H) * 100}%` }}>
+          {fmt(ts[hi])}: {money(h.min)}
+        </div>
+      )}
+      <p className="hint">Линия — минимальная цена конкурентов при каждом обновлении, пунктир — ваша цена.</p>
+    </div>
+  );
+}

@@ -8,6 +8,9 @@ import { useStore } from "../store";
 import { Busy, Callout, Kpi, Segmented, Sheet, StatusBadge, Switch, TextField } from "./common";
 import { IconExternal, IconPlus, IconSearch } from "./icons";
 import { KaspiQr } from "./Qr";
+import { OffersTable, copyText } from "./OffersTable";
+import { ReviewsPanel } from "./ReviewsPanel";
+import type { ReviewStats } from "../core/reviews";
 
 const WINDOWS: { value: DeliveryWindow; label: string }[] = [
   { value: "today", label: "Сегодня" },
@@ -156,7 +159,7 @@ export function MarketScreen() {
         <DetailSheet
           item={selected}
           onClose={() => setSelected(null)}
-          onAnalyze={(d) => {
+          onAnalyze={(d, reviewStats) => {
             const s = competitionStats(d.offers, null, settings.shopName);
             const p = newProduct({
               name: d.title ?? selected.title,
@@ -168,6 +171,7 @@ export function MarketScreen() {
                 { at: d.fetchedAt, reviews: d.reviews ?? selected.reviews, rating: d.rating, sellers: s.sellers, minPrice: s.minPrice, medianPrice: s.medianPrice, maxPrice: s.maxPrice },
               ],
               market: {
+                reviewStats,
                 fetchedAt: d.fetchedAt,
                 title: d.title,
                 reviews: d.reviews ?? selected.reviews,
@@ -186,12 +190,14 @@ export function MarketScreen() {
   );
 }
 
-function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: () => void; onAnalyze: (d: FullDetail) => void }) {
+function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: () => void; onAnalyze: (d: FullDetail, reviews: ReviewStats | null) => void }) {
   const { settings } = useStore();
   const [detail, setDetail] = useState<FullDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [qr, setQr] = useState(false);
+  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!item.link) return;
@@ -207,7 +213,7 @@ function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: 
   }, [item.link, settings.location, settings.useZone]);
 
   const stats = detail ? competitionStats(detail.offers, null, settings.shopName) : null;
-  const demand = estimateDemand([], detail?.reviews ?? item.reviews, settings.demand);
+  const demand = estimateDemand([], detail?.reviews ?? item.reviews, settings.demand, reviewStats?.velocity);
 
   return (
     <Sheet title="Карточка товара" onClose={onClose}>
@@ -218,7 +224,7 @@ function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: 
           <Kpi label="Цена в выдаче" value={money(item.unitPrice)} />
           <Kpi label="Отзывов" value={int(detail?.reviews ?? item.reviews)} sub={item.rating ? `★ ${item.rating}` : undefined} />
           <Kpi label="Продавцов" value={stats ? int(stats.sellers) : "…"} />
-          <Kpi label="Спрос (грубо)" value={demand.monthlySales != null ? `≈${int(demand.monthlySales)} шт/мес` : "—"} sub="по отзывам" />
+          <Kpi label={demand.method === "reviews_dated" ? "Спрос" : "Спрос (грубо)"} value={demand.monthlySales != null ? `≈${int(demand.monthlySales)} шт/мес` : "—"} sub={demand.method === "reviews_dated" ? "по датам отзывов" : "по числу отзывов"} />
         </div>
       </div>
       {loading && <Busy text="Проверяю продавцов и характеристики…" />}
@@ -226,9 +232,10 @@ function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: 
       {detail && (
         <>
           <div className="btn-row">
-            <button className="btn" onClick={() => onAnalyze(detail)}><IconPlus /> Анализировать как мой товар</button>
+            <button className="btn" onClick={() => onAnalyze(detail, reviewStats)}><IconPlus /> Анализировать как мой товар</button>
             <button className="btn ghost" onClick={() => setQr((v) => !v)}>QR</button>
             <a className="btn ghost" href={detail.url} target="_blank" rel="noreferrer"><IconExternal /> Kaspi</a>
+            <button className="btn ghost" onClick={async () => { if (await copyText(detail.url)) { setCopied(true); setTimeout(() => setCopied(false), 1500); } }}>{copied ? "Скопировано" : "Ссылка"}</button>
           </div>
           {qr && <div className="card"><KaspiQr productUrl={detail.url} cityCode={settings.location.cityCode} /></div>}
           {detail.warnings.map((w) => <Callout key={w} status="warning">{w}</Callout>)}
@@ -243,20 +250,13 @@ function DetailSheet({ item, onClose, onAnalyze }: { item: SearchItem; onClose: 
                   <StatusBadge status="info">Быстрее и дешевле</StatusBadge> {detail.selectedOffer.merchantName}, {money(detail.selectedOffer.price)}, {detail.selectedOffer.deliveryLabel}
                 </p>
               )}
-              <div className="scroll-x">
-                <table className="t">
-                  <thead><tr><th>Продавец</th><th className="n">Цена</th><th>Доставка</th></tr></thead>
-                  <tbody>
-                    {detail.offers.slice(0, 30).map((o, i) => (
-                      <tr key={i}>
-                        <td>{o.merchantName}{o.merchantRating ? <span className="muted small"> · {o.merchantRating} ({int(o.merchantReviews)})</span> : null}</td>
-                        <td className="n">{money(o.price)}</td>
-                        <td className="small">{o.deliveryLabel}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <OffersTable offers={detail.offers} myShopName={settings.shopName} />
+            </div>
+          )}
+          {detail.sku && (
+            <div className="card">
+              <h2>Отзывы покупателей</h2>
+              <ReviewsPanel sku={detail.sku} productUrl={detail.url} location={settings.location} stats={reviewStats} onStats={setReviewStats} myShopName={settings.shopName} />
             </div>
           )}
           {detail.specifications.length > 0 && (

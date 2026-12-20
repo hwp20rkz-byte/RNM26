@@ -6,7 +6,9 @@ import { dateTime, int, money, pct } from "../core/format";
 import { portfolio } from "../core/portfolio";
 import { fetchDetail } from "../kaspi/client";
 import { useStore } from "../store";
-import { PriceCurve, PriceSplit } from "./charts";
+import { PriceCurve, PriceHistory, PriceSplit } from "./charts";
+import { OffersTable, copyText } from "./OffersTable";
+import { ReviewsPanel } from "./ReviewsPanel";
 import { Busy, Callout, Kpi, Sheet, StatusBadge, marginStatus } from "./common";
 import { IconExternal, IconQr, IconRefresh } from "./icons";
 import { KaspiQr } from "./Qr";
@@ -27,9 +29,18 @@ export function ProductView({ product: p }: { product: Product }) {
 
   const offers = p.market?.offers ?? [];
   const stats = competitionStats(offers, p.price, settings.shopName);
-  const demand = estimateDemand(p.snapshots, p.market?.reviews ?? null, settings.demand);
+  const reviewStats = p.market?.reviewStats ?? null;
+  const demand = estimateDemand(p.snapshots, p.market?.reviews ?? null, settings.demand, reviewStats?.velocity);
   const hasMarket = !!p.market;
-  const advice = adviseProduct(p, tariffs, tax, targetMargin, hasMarket ? { stats, demand } : null);
+  const advice = adviseProduct(p, tariffs, tax, targetMargin, hasMarket || reviewStats ? { stats, demand, reviews: reviewStats } : null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async (label: string, text: string) => {
+    if (await copyText(text)) {
+      setCopied(label);
+      setTimeout(() => setCopied(null), 1500);
+    }
+  };
+  const history = p.snapshots.filter((x) => typeof x.minPrice === "number").map((x) => ({ at: x.at, min: x.minPrice as number }));
   const share = expectedShare(p.price, stats);
   const expectedUnits = demand.monthlySales != null ? Math.round(demand.monthlySales * share) : null;
 
@@ -58,6 +69,7 @@ export function ProductView({ product: p }: { product: Product }) {
         kaspiSku: d.sku ?? p.kaspiSku,
         snapshots: [...p.snapshots, snap].slice(-120),
         market: {
+          reviewStats: p.market?.reviewStats ?? null,
           fetchedAt: d.fetchedAt,
           title: d.title,
           reviews: d.reviews,
@@ -172,6 +184,10 @@ export function ProductView({ product: p }: { product: Product }) {
               <button className="btn ghost" onClick={() => setQr(true)}><IconQr /> QR</button>
               <a className="btn ghost" href={p.kaspiUrl} target="_blank" rel="noreferrer"><IconExternal /> Kaspi</a>
             </div>
+            <div className="btn-row">
+              {p.kaspiSku && <button className="btn ghost" onClick={() => copy("код", p.kaspiSku!)}>{copied === "код" ? "Скопировано" : `Код ${p.kaspiSku}`}</button>}
+              <button className="btn ghost" onClick={() => copy("ссылка", p.kaspiUrl!)}>{copied === "ссылка" ? "Скопировано" : "Ссылка"}</button>
+            </div>
             {busy && <Busy text="Загружаю карточку и продавцов…" />}
             {error && <Callout status="critical">{error}</Callout>}
             {p.market && (
@@ -191,21 +207,12 @@ export function ProductView({ product: p }: { product: Product }) {
                     Взять в план {expectedUnits} шт/мес
                   </button>
                 )}
-                {offers.length > 0 && (
-                  <div className="scroll-x">
-                    <table className="t">
-                      <thead><tr><th>Продавец</th><th className="n">Цена</th><th>Доставка</th></tr></thead>
-                      <tbody>
-                        {offers.slice(0, 30).map((o, i) => (
-                          <tr key={i}>
-                            <td>{o.merchantName ?? "—"}{o.merchantRating ? <span className="muted small"> · {o.merchantRating}</span> : null}</td>
-                            <td className="n">{money(o.price)}</td>
-                            <td className="small">{o.deliveryLabel}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                {offers.length > 0 && <OffersTable offers={offers} myShopName={settings.shopName} />}
+                {history.length >= 2 && (
+                  <>
+                    <h3>История цены конкурентов</h3>
+                    <PriceHistory points={history} myPrice={p.price} />
+                  </>
                 )}
                 <p className="hint">* Сроки и цены продавцов — с Kaspi для выбранного города; точная доставка подтверждается при оформлении.</p>
               </>
@@ -213,6 +220,26 @@ export function ProductView({ product: p }: { product: Product }) {
           </div>
         )}
       </section>
+
+      {p.kaspiSku && (
+        <section className="card">
+          <h2>Отзывы покупателей</h2>
+          <ReviewsPanel
+            sku={p.kaspiSku}
+            productUrl={p.kaspiUrl}
+            location={settings.location}
+            stats={reviewStats}
+            myShopName={settings.shopName}
+            onStats={(rs) => {
+              const cur = useStore.getState().products.find((x) => x.id === p.id) ?? p;
+              upsertProduct({
+                ...cur,
+                market: { ...(cur.market ?? { fetchedAt: rs.fetchedAt, title: null, reviews: null, rating: null, offers: [] }), reviewStats: rs },
+              });
+            }}
+          />
+        </section>
+      )}
 
       {qr && p.kaspiUrl && (
         <Sheet title="QR товара" onClose={() => setQr(false)}>

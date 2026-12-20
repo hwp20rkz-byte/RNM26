@@ -1,4 +1,5 @@
 import { DeliveryZone, Tariffs, findCategory, kaspiDeliveryFee } from "./tariffs";
+import type { ReviewStats } from "./reviews";
 
 export type DeliveryMode = "kaspi_city" | "kaspi_kz" | "kaspi_express" | "own" | "pickup";
 export type TaxRegime = "simplified" | "ip_our" | "too_our" | "none";
@@ -82,6 +83,8 @@ export interface MarketCache {
   reviews: number | null;
   rating: number | null;
   offers: { merchantName: string | null; merchantId: string | null; price: number | null; deliveryLabel: string; merchantRating: number | null }[];
+  /** Сводка по отзывам из API (спрос по датам, доли продавцов, жалобы) */
+  reviewStats?: ReviewStats | null;
 }
 
 export interface TaxSettings {

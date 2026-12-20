@@ -66,6 +66,11 @@ export function ProductsScreen() {
             {products.map((p) => {
               const ue = unitEconomics(p, settings.tariffs, settings.tax);
               const st = marginStatus(ue.margin, settings.targetMargin);
+              const snaps = p.snapshots.filter((x) => typeof x.minPrice === "number");
+              const last = snaps.at(-1)?.minPrice ?? null;
+              const prev = snaps.at(-2)?.minPrice ?? null;
+              const delta = last != null && prev != null ? last - prev : 0;
+              const undercut = last != null && last < p.price;
               return (
                 <li key={p.id} className="row tap" onClick={() => open({ kind: "product", id: p.id })}>
                   <div className="grow">
@@ -73,6 +78,12 @@ export function ProductsScreen() {
                     <div className="small muted num">
                       {money(p.price)} · прибыль {money(ue.netProfit)}/шт · {p.salesPerMonth} шт/мес
                     </div>
+                    {(delta !== 0 || undercut) && (
+                      <div className="small num" style={{ marginTop: 4 }}>
+                        {delta !== 0 && <StatusBadge status={delta < 0 ? "warning" : "info"}>Конкурент {delta < 0 ? "−" : "+"}{money(Math.abs(delta))}</StatusBadge>}{" "}
+                        {undercut && <span className="muted">мин. цена {money(last)}</span>}
+                      </div>
+                    )}
                   </div>
                   <div className="right">
                     <StatusBadge status={st.status}>{pct(ue.margin)}</StatusBadge>

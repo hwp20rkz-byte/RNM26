@@ -1,4 +1,5 @@
 import type { MarketSnapshot } from "./economics";
+import type { Velocity } from "./reviews";
 
 export interface DemandSettings {
   /** Какая доля покупателей оставляет отзыв, % (на Kaspi обычно 3–10 %) */
@@ -12,7 +13,7 @@ export const DEFAULT_DEMAND: DemandSettings = { reviewRate: 5, defaultAgeMonths:
 export interface DemandEstimate {
   /** Продаж карточки в месяц (все продавцы вместе) */
   monthlySales: number | null;
-  method: "tracking" | "reviews_age" | "none";
+  method: "reviews_dated" | "tracking" | "reviews_age" | "none";
   confidence: "низкая" | "средняя";
   note: string;
 }
@@ -26,8 +27,18 @@ export function estimateDemand(
   snapshots: MarketSnapshot[],
   currentReviews: number | null,
   settings: DemandSettings,
+  dated?: Velocity | null,
 ): DemandEstimate {
   const rate = Math.max(0.1, settings.reviewRate) / 100;
+  // 0) Лучший источник: даты отзывов из API — скорость сразу, без ожидания снимков
+  if (dated && !dated.lowerBound && (dated.last90 > 0 || dated.windowDays >= 30)) {
+    return {
+      monthlySales: Math.round(dated.perMonth / rate),
+      method: "reviews_dated",
+      confidence: dated.windowDays >= 60 && dated.last90 >= 10 ? "средняя" : "низкая",
+      note: `${(Math.round(dated.perMonth * 10) / 10).toLocaleString("ru-RU")} отзывов/мес по датам за ${dated.windowDays} дн. (за 30 дн.: ${dated.last30}), доля оставляющих отзыв ${settings.reviewRate}%`,
+    };
+  }
   const withReviews = snapshots
     .filter((s) => typeof s.reviews === "number")
     .sort((a, b) => a.at.localeCompare(b.at));
