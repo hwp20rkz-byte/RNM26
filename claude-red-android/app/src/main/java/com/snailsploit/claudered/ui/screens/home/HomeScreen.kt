@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ fun HomeScreen(
     onSearchClick: () -> Unit,
     onFavoritesClick: () -> Unit,
     onNotesClick: () -> Unit,
+    onEngagementsClick: () -> Unit,
     onAboutClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
@@ -76,6 +78,7 @@ fun HomeScreen(
                 actions = {
                     IconAction(Icons.Filled.Search, "Search", onSearchClick)
                     IconAction(Icons.Filled.FavoriteBorder, "Favorites", onFavoritesClick)
+                    IconAction(Icons.Filled.Shield, "Engagements", onEngagementsClick)
                     IconAction(Icons.Filled.NoteAlt, "Notes", onNotesClick)
                     IconAction(Icons.Filled.MenuBook, "About", onAboutClick)
                 },

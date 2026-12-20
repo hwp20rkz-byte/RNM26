@@ -22,4 +22,24 @@ object Routes {
         val s = skillId?.let { Uri.encode(it) } ?: ""
         return "note?noteId=$n&skillId=$s"
     }
+
+    // --- Engagements (authorized operator workflow) ---
+    const val ENGAGEMENTS = "engagements"
+
+    const val ENGAGEMENT_EDIT = "engagement/edit?engagementId={engagementId}"
+    fun engagementEdit(engagementId: Long = 0L) = "engagement/edit?engagementId=$engagementId"
+
+    const val ENGAGEMENT_DETAIL = "engagement/view/{engagementId}"
+    fun engagementDetail(engagementId: Long) = "engagement/view/$engagementId"
+
+    const val ASSET_EDIT = "asset/edit?engagementId={engagementId}&assetId={assetId}"
+    fun assetEdit(engagementId: Long, assetId: Long = 0L) =
+        "asset/edit?engagementId=$engagementId&assetId=$assetId"
+
+    const val FINDING_EDIT = "finding/edit?engagementId={engagementId}&findingId={findingId}"
+    fun findingEdit(engagementId: Long, findingId: Long = 0L) =
+        "finding/edit?engagementId=$engagementId&findingId=$findingId"
+
+    const val REPORT = "report/{engagementId}"
+    fun report(engagementId: Long) = "report/$engagementId"
 }

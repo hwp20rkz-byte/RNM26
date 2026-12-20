@@ -11,6 +11,12 @@ import androidx.navigation.navArgument
 import com.snailsploit.claudered.ui.screens.about.AboutScreen
 import com.snailsploit.claudered.ui.screens.category.CategoryScreen
 import com.snailsploit.claudered.ui.screens.detail.DetailScreen
+import com.snailsploit.claudered.ui.screens.engagements.AssetEditScreen
+import com.snailsploit.claudered.ui.screens.engagements.EngagementDetailScreen
+import com.snailsploit.claudered.ui.screens.engagements.EngagementEditScreen
+import com.snailsploit.claudered.ui.screens.engagements.EngagementsScreen
+import com.snailsploit.claudered.ui.screens.engagements.FindingEditScreen
+import com.snailsploit.claudered.ui.screens.engagements.ReportScreen
 import com.snailsploit.claudered.ui.screens.favorites.FavoritesScreen
 import com.snailsploit.claudered.ui.screens.home.HomeScreen
 import com.snailsploit.claudered.ui.screens.notes.NoteEditScreen
@@ -44,6 +50,7 @@ fun ClaudeRedNavGraph(navController: NavHostController) {
                 onSearchClick = { navController.navigate(Routes.SEARCH) },
                 onFavoritesClick = { navController.navigate(Routes.FAVORITES) },
                 onNotesClick = { navController.navigate(Routes.NOTES) },
+                onEngagementsClick = { navController.navigate(Routes.ENGAGEMENTS) },
                 onAboutClick = { navController.navigate(Routes.ABOUT) },
             )
         }
@@ -102,6 +109,69 @@ fun ClaudeRedNavGraph(navController: NavHostController) {
 
         composable(Routes.ABOUT) {
             AboutScreen(onBack = { navController.popBackStack() })
+        }
+
+        // --- Engagements ---
+        composable(Routes.ENGAGEMENTS) {
+            EngagementsScreen(
+                onBack = { navController.popBackStack() },
+                onNew = { navController.navigate(Routes.engagementEdit()) },
+                onOpen = { navController.navigate(Routes.engagementDetail(it)) },
+            )
+        }
+
+        composable(
+            Routes.ENGAGEMENT_EDIT,
+            arguments = listOf(
+                navArgument("engagementId") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) {
+            EngagementEditScreen(onDone = { navController.popBackStack() })
+        }
+
+        composable(
+            Routes.ENGAGEMENT_DETAIL,
+            arguments = listOf(navArgument("engagementId") { type = NavType.LongType }),
+        ) {
+            EngagementDetailScreen(
+                onBack = { navController.popBackStack() },
+                onEditEngagement = { navController.navigate(Routes.engagementEdit(it)) },
+                onAddAsset = { navController.navigate(Routes.assetEdit(it)) },
+                onEditAsset = { eng, asset -> navController.navigate(Routes.assetEdit(eng, asset)) },
+                onAddFinding = { navController.navigate(Routes.findingEdit(it)) },
+                onEditFinding = { eng, find -> navController.navigate(Routes.findingEdit(eng, find)) },
+                onReport = { navController.navigate(Routes.report(it)) },
+            )
+        }
+
+        composable(
+            Routes.ASSET_EDIT,
+            arguments = listOf(
+                navArgument("engagementId") { type = NavType.LongType },
+                navArgument("assetId") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) {
+            AssetEditScreen(onDone = { navController.popBackStack() })
+        }
+
+        composable(
+            Routes.FINDING_EDIT,
+            arguments = listOf(
+                navArgument("engagementId") { type = NavType.LongType },
+                navArgument("findingId") { type = NavType.LongType; defaultValue = 0L },
+            ),
+        ) {
+            FindingEditScreen(onDone = { navController.popBackStack() })
+        }
+
+        composable(
+            Routes.REPORT,
+            arguments = listOf(navArgument("engagementId") { type = NavType.LongType }),
+        ) {
+            ReportScreen(
+                onBack = { navController.popBackStack() },
+                onFixAuthorization = { navController.navigate(Routes.engagementEdit(it)) },
+            )
         }
     }
 }

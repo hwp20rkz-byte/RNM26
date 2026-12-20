@@ -42,6 +42,11 @@ weapon:
 - **Engagement notes** — free-form or skill-attached notes, stored locally and
   included in on-device backup rules only.
 - **First-run authorization gate** — explicit legal/authorization acknowledgment.
+- **Operator engagements** — manage **authorized** engagements end to end:
+  scope + out-of-scope, a **required written authorization basis**, assets/hosts
+  with status, and findings with severity/CVSS/evidence/remediation. Generates a
+  **Markdown assessment report** (share/export) — and refuses to generate one if
+  no authorization is recorded. Tracks the work; executes no attacks.
 - **Material 3**, dark-first "operator" theme with light mode, edge-to-edge,
   dynamic status bar.
 

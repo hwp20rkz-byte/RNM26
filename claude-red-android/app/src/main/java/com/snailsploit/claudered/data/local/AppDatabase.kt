@@ -6,12 +6,20 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [FavoriteEntity::class, RecentEntity::class, NoteEntity::class],
-    version = 1,
+    entities = [
+        FavoriteEntity::class,
+        RecentEntity::class,
+        NoteEntity::class,
+        EngagementEntity::class,
+        AssetEntity::class,
+        FindingEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
+    abstract fun engagementDao(): EngagementDao
 
     companion object {
         @Volatile
