@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0E4663">
+  <title>ОптиКалк — пересчёт астигматизма и диаметр линз</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="appbar">
+    <div class="appbar__inner">
+      <svg class="appbar__logo" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M5 16 19 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+      </svg>
+      <div>
+        <h1 class="appbar__title">ОптиКалк</h1>
+        <p class="appbar__sub" id="appbar-sub">Транспозиция рецепта</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="main" id="main">
+    <!-- ===== Транспозиция ===== -->
+    <section class="panel" id="panel-transpose" role="tabpanel" aria-labelledby="tab-transpose">
+      <p class="lead">Введите рецепт — получите ту же линзу, записанную с цилиндром противоположного знака. Пересчёт идёт сразу при вводе.</p>
+      <div class="eyes" id="eyes"></div>
+      <div class="actions">
+        <button class="btn btn--primary" type="button" id="btn-copy-rx">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          Скопировать
+        </button>
+        <button class="btn" type="button" id="btn-share-rx">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+          Поделиться
+        </button>
+        <button class="btn btn--ghost" type="button" id="btn-od-os">OD → OS</button>
+        <button class="btn btn--ghost" type="button" id="btn-reset-rx">Сбросить</button>
+      </div>
+    </section>
+
+    <!-- ===== Диаметр ===== -->
+    <section class="panel" id="panel-diameter" role="tabpanel" aria-labelledby="tab-diameter" hidden>
+      <p class="lead">Минимальный диаметр заготовки, при котором оптические центры совпадут со зрачками.</p>
+
+      <div class="card">
+        <h2 class="card__title">Оправа</h2>
+        <p class="hint">Маркировка на заушнике, например <b class="mono">54□16 140</b>: первая цифра — ширина окуляра, вторая — мостик.</p>
+        <div class="fields" id="frame-fields"></div>
+      </div>
+
+      <div class="card">
+        <div class="card__head">
+          <h2 class="card__title">Межзрачковое расстояние</h2>
+          <div class="segmented" role="radiogroup" aria-label="Тип PD">
+            <button type="button" role="radio" class="segmented__btn" data-pdmode="bino" aria-checked="true">Общий</button>
+            <button type="button" role="radio" class="segmented__btn" data-pdmode="mono" aria-checked="false">Моно</button>
+          </div>
+        </div>
+        <div class="fields" id="pd-fields"></div>
+      </div>
+
+      <div class="card result" id="diam-result" aria-live="polite"></div>
+
+      <div class="actions">
+        <button class="btn btn--primary" type="button" id="btn-copy-diam">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+          Скопировать
+        </button>
+        <button class="btn btn--ghost" type="button" id="btn-reset-diam">Сбросить</button>
+      </div>
+    </section>
+
+    <!-- ===== Справка ===== -->
+    <section class="panel prose" id="panel-help" role="tabpanel" aria-labelledby="tab-help" hidden>
+      <div class="card">
+        <h2 class="card__title">Правила транспозиции</h2>
+        <p>Одну и ту же астигматическую линзу можно записать с положительным или отрицательным цилиндром — оптическая сила линзы от этого не меняется.</p>
+        <ol>
+          <li><b>Сфера:</b> новая сфера = сфера + цилиндр.</li>
+          <li><b>Цилиндр:</b> та же величина с противоположным знаком (цилиндр × −1).</li>
+          <li><b>Ось:</b> если ось 90° или меньше — прибавить 90°, если 91° и больше — вычесть 90°. Ось 0° и 180° — одна и та же.</li>
+        </ol>
+        <p class="example">Sph +2,00 Cyl +1,00 Ax 90° → Sph +3,00 Cyl −1,00 Ax 180°</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Примеры</h2>
+        <table class="table" id="examples">
+          <thead><tr><th>Плюс-цилиндр</th><th>Минус-цилиндр</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="hint">Примеры пересчитываются тем же модулем, что и калькулятор.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Крест сил — быстрая проверка</h2>
+        <p>В записи с минус-цилиндром на оси из рецепта действует сила сферы, а на перпендикулярной оси — сумма сферы и цилиндра.</p>
+        <p class="example">Sph −3,00 Cyl −1,00 Ax 45°: на 45° — −3,00 D, на 135° — −3,00 + (−1,00) = −4,00 D → Sph −4,00 Cyl +1,00 Ax 135°</p>
+        <p><b>Сфероэквивалент</b> = сфера + цилиндр / 2. Он одинаков в обеих записях и помогает сверить пересчёт.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="card__title">Диаметр линзы</h2>
+        <ol>
+          <li>Межцентровое расстояние оправы = ширина окуляра + мостик.</li>
+          <li>Децентрация на глаз = (межцентровое оправы − PD) / 2, или половина межцентрового минус моно-PD.</li>
+          <li>Минимальный диаметр = ширина окуляра + 2 × |децентрация| + запас на обработку.</li>
+        </ol>
+        <p class="example">54□16, PD 64: децентрация (70 − 64) / 2 = 3 мм; диаметр 54 + 6 + 2 = 62 мм → заготовка Ø65.</p>
+        <p>Для точности вводите <b>максимальный диаметр окуляра (ED)</b>: у оправ сложной формы он на 2–6 мм больше ширины с заушника. Если известна только ширина, увеличьте запас.</p>
+      </div>
+
+      <div class="card card--note">
+        <p>Расчёт справочный. Окончательные параметры линз определяет врач-офтальмолог или оптометрист.</p>
+        <p class="hint">ОптиКалк <span id="app-version">1.0</span> · работает без интернета</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="Разделы">
+    <button type="button" class="tabbar__btn" role="tab" id="tab-transpose" data-tab="transpose" aria-controls="panel-transpose" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>
+      <span>Транспозиция</span>
+    </button>
+    <button type="button" class="tabbar__btn" role="tab" id="tab-diameter" data-tab="diameter" aria-controls="panel-diameter" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>
+      <span>Диаметр</span>
+    </button>
+    <button type="button" class="tabbar__btn" role="tab" id="tab-help" data-tab="help" aria-controls="panel-help" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>
+      <span>Справка</span>
+    </button>
+  </nav>
+
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
+
+  <script src="calc.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

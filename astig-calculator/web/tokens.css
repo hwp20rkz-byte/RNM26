@@ -1,0 +1,92 @@
+/* Дизайн-токены. Компоненты используют только эти переменные. */
+:root {
+  /* Шрифты: системный Roboto на Android — нативно и без веса в APK. */
+  --font-sans: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Roboto Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Шкала шрифта: 5 размеров. */
+  --fs-xs: 0.75rem;   /* 12 */
+  --fs-sm: 0.875rem;  /* 14 */
+  --fs-md: 1rem;      /* 16 */
+  --fs-lg: 1.25rem;   /* 20 */
+  --fs-xl: 1.75rem;   /* 28 */
+
+  --lh-tight: 1.2;
+  --lh-body: 1.5;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-bold: 700;
+
+  /* Палитра (HSL). Основной — глубокий сине-бирюзовый, акцент — янтарный, нейтральный — сланцевый. */
+  --primary-h: 200;
+  --c-primary: hsl(var(--primary-h) 72% 30%);
+  --c-primary-strong: hsl(var(--primary-h) 76% 22%);
+  --c-primary-soft: hsl(var(--primary-h) 60% 94%);
+  --c-accent: hsl(32 92% 44%);
+  --c-accent-soft: hsl(36 90% 93%);
+  --c-ink: hsl(210 24% 14%);
+  --c-ink-muted: hsl(210 12% 38%);
+  --c-line: hsl(210 16% 86%);
+  --c-surface: hsl(210 20% 97%);
+  --c-card: hsl(0 0% 100%);
+
+  /* Статусы — только для статуса. */
+  --c-error: hsl(356 70% 42%);
+  --c-error-soft: hsl(356 80% 96%);
+  --c-warning: hsl(36 90% 32%);
+  --c-warning-soft: hsl(42 95% 92%);
+  --c-success: hsl(150 55% 30%);
+
+  /* Отступы: сетка 8 pt (4 — половинный шаг для мелочей). */
+  --s-half: 4px;
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+  --s-4: 32px;
+  --s-5: 40px;
+  --s-6: 48px;
+  --s-8: 64px;
+
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+
+  --touch: 48px;
+  --container: 720px;
+
+  --shadow-card: 0 1px 2px hsl(210 30% 20% / 0.06), 0 4px 16px hsl(210 30% 20% / 0.06);
+
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-primary: hsl(var(--primary-h) 70% 64%);
+    --c-primary-strong: hsl(var(--primary-h) 80% 76%);
+    --c-primary-soft: hsl(var(--primary-h) 40% 20%);
+    --c-accent: hsl(36 92% 62%);
+    --c-accent-soft: hsl(32 40% 20%);
+    --c-ink: hsl(210 20% 93%);
+    --c-ink-muted: hsl(210 12% 68%);
+    --c-line: hsl(210 14% 26%);
+    --c-surface: hsl(210 22% 9%);
+    --c-card: hsl(210 20% 13%);
+    --c-error: hsl(356 80% 70%);
+    --c-error-soft: hsl(356 40% 18%);
+    --c-warning: hsl(40 90% 66%);
+    --c-warning-soft: hsl(38 40% 17%);
+    --c-success: hsl(150 50% 60%);
+    --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

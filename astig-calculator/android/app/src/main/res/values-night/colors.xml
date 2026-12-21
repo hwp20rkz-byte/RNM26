@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="appbar">#1A2128</color>
+    <color name="surface">#12171C</color>
+    <color name="card">#1A2128</color>
+</resources>

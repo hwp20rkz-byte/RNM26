@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "lstk-business-plan/**",
     "lstk-configurator/**",
     "screenprint/**",
+    // Android-калькулятор (WebView + обычный JS), свой набор тестов.
+    "astig-calculator/**",
   ]),
 ]);
 

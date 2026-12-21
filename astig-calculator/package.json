@@ -1,0 +1,9 @@
+{
+  "name": "opticalc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ОптиКалк — транспозиция астигматического рецепта и расчёт диаметра очковой линзы (Android, офлайн)",
+  "scripts": {
+    "test": "node --test test/calc.test.mjs"
+  }
+}

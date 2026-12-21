@@ -49,3 +49,11 @@ hoa-yard-service/frontend/dist/
 hoa-yard-service/frontend/dev-dist/
 hoa-yard-service/backend/target/
 hoa-yard-service/backend/data/
+
+# astig-calculator/android (Gradle-сборка, ключи подписи)
+astig-calculator/android/.gradle/
+astig-calculator/android/build/
+astig-calculator/android/app/build/
+astig-calculator/android/local.properties
+astig-calculator/android/keystore.properties
+astig-calculator/android/*.jks
