@@ -11,11 +11,13 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -36,6 +38,8 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private float insetTopCss = 0f;
     private float insetBottomCss = 0f;
+    private int rendererLosses = 0;
+    private long lastRendererLossAt = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -45,12 +49,33 @@ public class MainActivity extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.surface));
 
-        webView = new WebView(this);
-        webView.setBackgroundColor(getColor(R.color.surface));
-        webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setVerticalScrollBarEnabled(false);
+        webView = buildWebView();
+        root.addView(webView, matchParent());
+        setContentView(root);
 
-        WebSettings s = webView.getSettings();
+        setupSystemBars();
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+        }
+        if (webView.getUrl() == null) {
+            webView.loadUrl(START_URL);
+        }
+    }
+
+    private static FrameLayout.LayoutParams matchParent() {
+        return new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView buildWebView() {
+        WebView wv = new WebView(this);
+        wv.setBackgroundColor(getColor(R.color.surface));
+        wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        wv.setVerticalScrollBarEnabled(false);
+
+        WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);           // только для file:///android_asset
@@ -64,8 +89,8 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
-        webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        webView.setWebViewClient(new WebViewClient() {
+        wv.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        wv.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return handleUrl(request.getUrl());
@@ -75,20 +100,36 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 pushInsets();
             }
+
+            /**
+             * Система может убить процесс отрисовки WebView (например, при нехватке памяти).
+             * Без этого обработчика вместе с ним падает всё приложение. Пересоздаём WebView;
+             * введённые значения сохранены в localStorage и вернутся.
+             */
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastRendererLossAt < 10_000) {
+                    rendererLosses++;
+                } else {
+                    rendererLosses = 1;
+                }
+                lastRendererLossAt = now;
+                if (view != webView) return true; // уже заменён
+                root.removeView(view);
+                view.destroy();
+                if (rendererLosses > 3) {
+                    webView = null;
+                    finish();                       // не уходим в бесконечный цикл перезапусков
+                    return true;
+                }
+                webView = buildWebView();
+                root.addView(webView, matchParent());
+                webView.loadUrl(START_URL);
+                return true;
+            }
         });
-
-        root.addView(webView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        setContentView(root);
-
-        setupSystemBars();
-
-        if (savedInstanceState != null) {
-            webView.restoreState(savedInstanceState);
-        }
-        if (webView.getUrl() == null) {
-            webView.loadUrl(START_URL);
-        }
+        return wv;
     }
 
     /** Внутри приложения разрешены только локальные страницы; ссылки наружу — в браузер. */
@@ -164,12 +205,16 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        webView.saveState(outState);
+        if (webView != null) webView.saveState(outState);
     }
 
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        if (webView == null) {
+            finish();
+            return;
+        }
         webView.evaluateJavascript(
                 "(window.OptiCalcApp && window.OptiCalcApp.onBack()) ? 'handled' : 'exit'",
                 value -> {
@@ -181,14 +226,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        webView.onPause();
+        if (webView != null) webView.onPause();
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        webView.onResume();
+        if (webView != null) webView.onResume();
     }
 
     @Override
