@@ -19,10 +19,13 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.NoteAlt
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -79,11 +85,13 @@ fun HomeScreen(
                 },
                 actions = {
                     IconAction(Icons.Filled.Search, "Search", onSearchClick)
-                    IconAction(Icons.Filled.FavoriteBorder, "Favorites", onFavoritesClick)
                     IconAction(Icons.Filled.Shield, "Engagements", onEngagementsClick)
-                    IconAction(Icons.Filled.NoteAlt, "Notes", onNotesClick)
-                    IconAction(Icons.Filled.Settings, "Settings", onSettingsClick)
-                    IconAction(Icons.Filled.MenuBook, "About", onAboutClick)
+                    HomeOverflowMenu(
+                        onFavoritesClick = onFavoritesClick,
+                        onNotesClick = onNotesClick,
+                        onSettingsClick = onSettingsClick,
+                        onAboutClick = onAboutClick,
+                    )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
@@ -176,6 +184,42 @@ private fun IconAction(
     androidx.compose.material3.IconButton(onClick = onClick) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onBackground)
     }
+}
+
+@Composable
+private fun HomeOverflowMenu(
+    onFavoritesClick: () -> Unit,
+    onNotesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onAboutClick: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    androidx.compose.material3.IconButton(onClick = { expanded = true }) {
+        Icon(
+            Icons.Filled.MoreVert,
+            contentDescription = "More",
+            tint = MaterialTheme.colorScheme.onBackground,
+        )
+    }
+    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        MenuRow(Icons.Filled.FavoriteBorder, "Favorites") { expanded = false; onFavoritesClick() }
+        MenuRow(Icons.Filled.NoteAlt, "Notes") { expanded = false; onNotesClick() }
+        MenuRow(Icons.Filled.Settings, "Settings") { expanded = false; onSettingsClick() }
+        MenuRow(Icons.Filled.MenuBook, "About") { expanded = false; onAboutClick() }
+    }
+}
+
+@Composable
+private fun MenuRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null) },
+        onClick = onClick,
+    )
 }
 
 @Composable

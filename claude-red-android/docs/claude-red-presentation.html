@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>claude-red — презентация</title>
+<style>
+  :root {
+    /* palette — HSL, 3 brand colors + tonal variants (matches the app) */
+    --bg:        hsl(240 11% 6%);
+    --bg-2:      hsl(240 10% 9%);
+    --surface:   hsl(240 9% 12%);
+    --surface-2: hsl(240 8% 16%);
+    --line:      hsl(240 7% 22%);
+    --ink:       hsl(240 15% 96%);
+    --ink-dim:   hsl(240 8% 68%);
+    --ink-faint: hsl(240 7% 48%);
+    --red:       hsl(358 75% 59%);
+    --red-bright:hsl(358 90% 67%);
+    --red-deep:  hsl(358 60% 42%);
+    /* status (used only as status, never decoration) */
+    --ok:  hsl(145 55% 52%);
+    --warn:hsl(35 90% 58%);
+
+    --s1: 8px;  --s2: 16px; --s3: 24px; --s4: 40px; --s5: 64px; --s6: 96px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .deck { height: 100vh; width: 100vw; position: relative; }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: clamp(28px, 7vw, 120px);
+    opacity: 0; visibility: hidden;
+    transform: translateY(14px);
+    transition: opacity .45s ease, transform .45s ease, visibility .45s;
+    max-width: 1440px; margin: 0 auto;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+
+  /* vivid but disciplined: one radial accent glow per slide */
+  .slide::before {
+    content: ""; position: absolute; z-index: 0;
+    width: 60vmax; height: 60vmax; border-radius: 50%;
+    right: -18vmax; top: -22vmax;
+    background: radial-gradient(circle, hsl(358 75% 59% / .20), transparent 62%);
+    filter: blur(8px); pointer-events: none;
+  }
+  .slide > * { position: relative; z-index: 1; }
+
+  .kicker {
+    font-family: var(--mono); font-size: 14px; letter-spacing: .18em;
+    text-transform: uppercase; color: var(--red-bright);
+    margin-bottom: var(--s2);
+  }
+  h1 { font-size: clamp(44px, 8vw, 104px); line-height: .98; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: clamp(30px, 4.6vw, 58px); line-height: 1.04; font-weight: 800; letter-spacing: -.015em; margin-bottom: var(--s4); }
+  .lead { font-size: clamp(18px, 2.3vw, 27px); color: var(--ink-dim); line-height: 1.5; max-width: 60ch; }
+  .accent { color: var(--red); }
+
+  .grid { display: grid; gap: var(--s2); margin-top: var(--s2); }
+  .g2 { grid-template-columns: repeat(2, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: var(--s3);
+    display: flex; flex-direction: column; gap: var(--s1);
+  }
+  .card .ic { font-size: 30px; line-height: 1; }
+  .card h3 { font-size: 20px; font-weight: 700; }
+  .card p { font-size: 16px; color: var(--ink-dim); line-height: 1.5; }
+
+  ul.ticks { list-style: none; display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s2); }
+  ul.ticks li { font-size: clamp(17px, 2vw, 23px); display: flex; gap: var(--s2); align-items: flex-start; line-height: 1.4; }
+  ul.ticks li::before { content: "▸"; color: var(--red); font-weight: 700; flex: none; }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 13px; letter-spacing: .04em;
+    background: var(--surface-2); border: 1px solid var(--line);
+    color: var(--ink-dim); padding: 6px 12px; border-radius: 999px;
+  }
+  .pill.ok   { color: var(--ok);  border-color: hsl(145 55% 52% / .4); }
+  .pill.warn { color: var(--warn);border-color: hsl(35 90% 58% / .4); }
+  .pill-row { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s3); }
+
+  .logo { font-size: clamp(56px, 11vw, 150px); font-weight: 900; letter-spacing: -.03em; }
+  .logo .r { color: var(--red); }
+  .boundary {
+    margin-top: var(--s3); padding: var(--s3);
+    border: 1px solid hsl(358 60% 42% / .5); border-radius: 16px;
+    background: linear-gradient(180deg, hsl(358 75% 59% / .08), transparent);
+  }
+  .boundary strong { color: var(--red-bright); }
+
+  /* chrome */
+  .nav { position: fixed; bottom: 22px; left: 0; right: 0; display: flex; justify-content: center; gap: 10px; z-index: 10; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); border: none; cursor: pointer; padding: 0; transition: background .25s, transform .25s; }
+  .dot.active { background: var(--red); transform: scale(1.35); }
+  .counter { position: fixed; top: 22px; right: 26px; font-family: var(--mono); font-size: 13px; color: var(--ink-faint); z-index: 10; }
+  .hint { position: fixed; bottom: 20px; right: 26px; font-family: var(--mono); font-size: 12px; color: var(--ink-faint); z-index: 10; }
+  .bar { position: fixed; top: 0; left: 0; height: 3px; background: var(--red); z-index: 11; transition: width .35s ease; }
+
+  @media (max-width: 720px) {
+    .g2, .g3 { grid-template-columns: 1fr; }
+    .hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div class="counter" id="counter">01 / 08</div>
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide active">
+    <div class="kicker">red-team companion · Android</div>
+    <div class="logo">claude<span class="r">-red</span></div>
+    <p class="lead" style="margin-top:var(--s3)">Офлайн-справочник методологий наступательной безопасности
+      и журнал <span class="accent">авторизованных</span> работ — в кармане, без сети, без разрешений.</p>
+    <div class="pill-row">
+      <span class="pill">79 методик · 23 категории</span>
+      <span class="pill ok">офлайн</span>
+      <span class="pill ok">0 разрешений</span>
+      <span class="pill">Android 8+</span>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide">
+    <div class="kicker">что это</div>
+    <h2>Знания и учёт работы —<br><span class="accent">а не оружие</span></h2>
+    <div class="grid g2">
+      <div class="card"><div class="ic">📚</div><h3>Справочник</h3>
+        <p>Весь корпус техник, пейлоадов и инструментов red-team — локально. Поиск, категории, избранное, заметки. Работает без интернета.</p></div>
+      <div class="card"><div class="ic">🛡️</div><h3>Журнал engagement'ов</h3>
+        <p>Scope, активы, находки, отчёт. Инструмент оператора, чтобы вести авторизованный проект и сдать результат.</p></div>
+    </div>
+    <p class="lead" style="margin-top:var(--s3)">Приложение <span class="accent">ничего не исполняет</span>: ни деаутентификации,
+      ни взлома, ни эксплойтов. Это рабочий стол знаний и документирования.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide">
+    <div class="kicker">для кого</div>
+    <h2>Аудитория</h2>
+    <div class="grid g3">
+      <div class="card"><div class="ic">🧑‍💻</div><h3>Пентестеры и red-team</h3><p>Быстрый доступ к методологии на выезде; ведение проекта и находок.</p></div>
+      <div class="card"><div class="ic">🎓</div><h3>Студенты и CTF</h3><p>Учебный конспект техник под рукой во время лаб и соревнований.</p></div>
+      <div class="card"><div class="ic">🔵</div><h3>Blue-team и SOC</h3><p>Понять арсенал атакующего, чтобы строить детект и защиту.</p></div>
+      <div class="card"><div class="ic">👩‍🏫</div><h3>Преподаватели</h3><p>Структурированная база для курсов по offensive security.</p></div>
+      <div class="card"><div class="ic">📋</div><h3>Руководители работ</h3><p>Единый формат scope → находки → отчёт по проекту.</p></div>
+      <div class="card"><div class="ic">🔬</div><h3>Исследователи</h3><p>Личная офлайн-библиотека для систематизации методик.</p></div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide">
+    <div class="kicker">для каких целей</div>
+    <h2>Задачи, которые закрывает</h2>
+    <ul class="ticks">
+      <li>Мгновенно вспомнить методику, команду или подход — <strong>офлайн, за секунды</strong>.</li>
+      <li>Вести авторизованный engagement: зафиксировать scope и границы, вести реестр активов.</li>
+      <li>Копить находки с severity, статусом, доказательствами и рекомендациями.</li>
+      <li>Собрать профессиональный <span class="accent">отчёт</span> в Markdown — с копией, share и экспортом в файл.</li>
+      <li>Делать бэкап рабочего пространства в JSON и переносить между устройствами.</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide">
+    <div class="kicker">где использовать</div>
+    <h2>Там, где нет интернета<br>и важна дисциплина</h2>
+    <div class="grid g3">
+      <div class="card"><div class="ic">📡</div><h3>Air-gapped / закрытые сети</h3><p>Ни одного сетевого разрешения — приложение работает в изоляции.</p></div>
+      <div class="card"><div class="ic">🏢</div><h3>На объекте заказчика</h3><p>На выезде, в поле, без Wi-Fi — вся база уже внутри APK.</p></div>
+      <div class="card"><div class="ic">🚩</div><h3>Лабы и CTF</h3><p>Конспект под рукой во время практики и соревнований.</p></div>
+      <div class="card"><div class="ic">✈️</div><h3>Офлайн-режим</h3><p>Самолёт, метро, роуминг — доступ к знаниям не зависит от сети.</p></div>
+      <div class="card"><div class="ic">🎒</div><h3>Учебная аудитория</h3><p>Один источник методик на все занятия курса.</p></div>
+      <div class="card"><div class="ic">📱</div><h3>Личное устройство</h3><p>Данные проектов — только на телефоне, нигде в облаке.</p></div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide">
+    <div class="kicker">возможности</div>
+    <h2>Что внутри</h2>
+    <div class="grid g2">
+      <div class="card"><div class="ic">🔎</div><h3>Справочник</h3><p>79 методик · 23 категории · поиск с ранжированием · избранное · локальные заметки · рендер Markdown.</p></div>
+      <div class="card"><div class="ic">🗂️</div><h3>Engagements</h3><p>Scope и out-of-scope · реестр активов (host/сеть/веб/wireless/cloud) · находки с severity и статусом.</p></div>
+      <div class="card"><div class="ic">📄</div><h3>Отчёт</h3><p>Авторизация · scope · сводка по severity · инвентарь · находки. Копия, share, сохранение в .md.</p></div>
+      <div class="card"><div class="ic">💾</div><h3>Данные</h3><p>Бэкап/восстановление в JSON через системный пикер. Хранение только на устройстве.</p></div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide">
+    <div class="kicker">границы и этика</div>
+    <h2>Почему это <span class="accent">безопасно</span></h2>
+    <div class="pill-row">
+      <span class="pill warn">не исполняет атаки</span>
+      <span class="pill ok">0 сетевых разрешений</span>
+      <span class="pill ok">данные только на устройстве</span>
+      <span class="pill">отчёт ⇒ нужна авторизация</span>
+    </div>
+    <div class="boundary">
+      <p class="lead">Отчёт <strong>не генерируется</strong>, пока не записано основание авторизации — кто и на каких условиях
+      разрешил тест. Это by design: легитимен только тот результат, под который было разрешение.</p>
+    </div>
+    <p class="lead" style="margin-top:var(--s3); color:var(--ink-faint)">Приложение — справочник и журнал. Сами проверки
+      выполняются отдельными, предназначенными для этого инструментами, в рамках письменного разрешения.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide">
+    <div class="kicker">итог</div>
+    <div class="logo">claude<span class="r">-red</span></div>
+    <p class="lead" style="margin-top:var(--s3)">Профессиональный офлайн-инструмент: знать методологию и
+      аккуратно вести авторизованную работу — от scope до отчёта.</p>
+    <div class="pill-row">
+      <span class="pill">v1.1.0 · подписан</span>
+      <span class="pill">Android 8+ (minSdk 26)</span>
+      <span class="pill">~5 МБ APK</span>
+      <span class="pill ok">полностью офлайн</span>
+    </div>
+  </section>
+
+</div>
+
+<nav class="nav" id="dots"></nav>
+<div class="hint">← → · пробел · клик</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const dotsWrap = document.getElementById('dots');
+  const counter = document.getElementById('counter');
+  const bar = document.getElementById('bar');
+  let i = 0;
+  const pad = n => String(n).padStart(2, '0');
+
+  slides.forEach((_, n) => {
+    const b = document.createElement('button');
+    b.className = 'dot' + (n === 0 ? ' active' : '');
+    b.setAttribute('aria-label', 'Слайд ' + (n + 1));
+    b.addEventListener('click', () => go(n));
+    dotsWrap.appendChild(b);
+  });
+  const dots = Array.from(dotsWrap.children);
+
+  function go(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    dots.forEach((d, k) => d.classList.toggle('active', k === i));
+    counter.textContent = pad(i + 1) + ' / ' + pad(slides.length);
+    bar.style.width = ((i + 1) / slides.length * 100) + '%';
+  }
+  function next() { go(i + 1); }
+  function prev() { go(i - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length - 1);
+  });
+  let sx = null;
+  document.addEventListener('touchstart', e => sx = e.touches[0].clientX, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 45) (dx < 0 ? next : prev)();
+    sx = null;
+  }, { passive: true });
+  document.getElementById('deck').addEventListener('click', e => {
+    if (e.target.closest('.dot')) return;
+    next();
+  });
+  bar.style.width = (1 / slides.length * 100) + '%';
+</script>
+</body>
+</html>
