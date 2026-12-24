@@ -340,7 +340,7 @@ def bake(fn, f0, f1):
             for p in ('location', 'rotation_quaternion', 'scale'): ob.keyframe_insert(p, frame=f)
 
 r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, A.scale; r.fps = FPS
-c = sc.cycles; c.samples = A.spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'
+c = sc.cycles; c.samples = A.spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .03; c.use_denoising = True; c.denoiser = 'OPENIMAGEDENOISE'; c.denoising_prefilter = 'FAST'; c.denoising_quality = 'BALANCED'
 c.max_bounces = 9; c.transmission_bounces = 8; c.transparent_max_bounces = 10; c.glossy_bounces = 3; c.diffuse_bounces = 1
 c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; c.blur_glossy = .3
 r.use_motion_blur = not A.noblur; r.motion_blur_shutter = .55; r.use_persistent_data = True
