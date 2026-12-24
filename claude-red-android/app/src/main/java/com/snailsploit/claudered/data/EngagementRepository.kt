@@ -6,6 +6,11 @@ import com.snailsploit.claudered.data.local.AssetEntity
 import com.snailsploit.claudered.data.local.EngagementDao
 import com.snailsploit.claudered.data.local.EngagementEntity
 import com.snailsploit.claudered.data.local.FindingEntity
+import com.snailsploit.claudered.data.backup.BackupBundle
+import com.snailsploit.claudered.data.backup.BackupSerialization
+import com.snailsploit.claudered.data.backup.ImportSummary
+import com.snailsploit.claudered.data.backup.toBackup
+import com.snailsploit.claudered.data.backup.toEntity
 import kotlinx.coroutines.flow.Flow
 
 /** CRUD for authorized-engagement records: engagements, assets and findings. */
@@ -41,6 +46,50 @@ class EngagementRepository(context: Context) {
     suspend fun saveFinding(f: FindingEntity): Long =
         dao.upsertFinding(f.copy(updatedAt = now()))
     suspend fun deleteFinding(id: Long) = dao.deleteFinding(id)
+
+    // Dashboard: findings across all engagements, for list-level severity summaries
+    fun allFindings(): Flow<List<FindingEntity>> = dao.allFindings()
+
+    // Backup / restore -------------------------------------------------------
+    /** Serialize the entire engagement workspace to a portable JSON document. */
+    suspend fun exportBundle(): String {
+        val engagements = dao.allEngagementsOnce()
+        val assetsByEng = dao.allAssetsOnce().groupBy { it.engagementId }
+        val findingsByEng = dao.allFindingsOnce().groupBy { it.engagementId }
+        val bundle = BackupBundle(
+            exportedAt = now(),
+            engagements = engagements.map { e ->
+                e.toBackup(
+                    assets = assetsByEng[e.id].orEmpty(),
+                    findings = findingsByEng[e.id].orEmpty(),
+                )
+            },
+        )
+        return BackupSerialization.encode(bundle)
+    }
+
+    /**
+     * Restore engagements from a backup document. Records are ADDED (not merged
+     * by id), so importing never overwrites existing engagements. Throws if the
+     * document is not a recognisable backup.
+     */
+    suspend fun importBundle(text: String): ImportSummary {
+        val bundle = BackupSerialization.decode(text)
+        require(bundle.format == BackupBundle.FORMAT) {
+            "Not a claude-red engagement backup."
+        }
+        var assets = 0
+        var findings = 0
+        bundle.engagements.forEach { be ->
+            val newId = dao.insertEngagement(be.toEntity())
+            be.assets.forEach { dao.upsertAsset(it.toEntity(newId)); assets++ }
+            be.findings.forEach { dao.upsertFinding(it.toEntity(newId)); findings++ }
+        }
+        return ImportSummary(bundle.engagements.size, assets, findings)
+    }
+
+    /** Remove every engagement (assets and findings cascade). Irreversible. */
+    suspend fun clearAll() = dao.clearEngagements()
 
     // Report inputs (point-in-time snapshot)
     suspend fun reportData(engagementId: Long): Triple<EngagementEntity, List<AssetEntity>, List<FindingEntity>>? {

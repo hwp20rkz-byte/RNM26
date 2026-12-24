@@ -22,6 +22,7 @@ import com.snailsploit.claudered.ui.screens.home.HomeScreen
 import com.snailsploit.claudered.ui.screens.notes.NoteEditScreen
 import com.snailsploit.claudered.ui.screens.notes.NotesScreen
 import com.snailsploit.claudered.ui.screens.search.SearchScreen
+import com.snailsploit.claudered.ui.screens.settings.SettingsScreen
 
 private const val DUR = 220
 
@@ -52,7 +53,12 @@ fun ClaudeRedNavGraph(navController: NavHostController) {
                 onNotesClick = { navController.navigate(Routes.NOTES) },
                 onEngagementsClick = { navController.navigate(Routes.ENGAGEMENTS) },
                 onAboutClick = { navController.navigate(Routes.ABOUT) },
+                onSettingsClick = { navController.navigate(Routes.SETTINGS) },
             )
+        }
+
+        composable(Routes.SETTINGS) {
+            SettingsScreen(onBack = { navController.popBackStack() })
         }
 
         composable(

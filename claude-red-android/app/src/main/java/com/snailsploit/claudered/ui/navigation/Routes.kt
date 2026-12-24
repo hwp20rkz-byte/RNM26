@@ -9,6 +9,7 @@ object Routes {
     const val FAVORITES = "favorites"
     const val NOTES = "notes"
     const val ABOUT = "about"
+    const val SETTINGS = "settings"
 
     const val CATEGORY = "category/{categoryId}"
     fun category(id: String) = "category/${Uri.encode(id)}"

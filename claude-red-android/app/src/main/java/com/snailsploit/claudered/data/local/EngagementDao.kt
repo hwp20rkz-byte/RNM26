@@ -50,6 +50,9 @@ interface EngagementDao {
     @Query("SELECT * FROM findings WHERE engagementId = :engagementId")
     fun findings(engagementId: Long): Flow<List<FindingEntity>>
 
+    @Query("SELECT * FROM findings")
+    fun allFindings(): Flow<List<FindingEntity>>
+
     @Query("SELECT * FROM findings WHERE engagementId = :engagementId")
     suspend fun findingsOnce(engagementId: Long): List<FindingEntity>
 
@@ -61,4 +64,18 @@ interface EngagementDao {
 
     @Query("DELETE FROM findings WHERE id = :id")
     suspend fun deleteFinding(id: Long)
+
+    // Bulk read (backup export) — point-in-time snapshots across all engagements
+    @Query("SELECT * FROM engagements ORDER BY createdAt ASC")
+    suspend fun allEngagementsOnce(): List<EngagementEntity>
+
+    @Query("SELECT * FROM assets ORDER BY createdAt ASC")
+    suspend fun allAssetsOnce(): List<AssetEntity>
+
+    @Query("SELECT * FROM findings ORDER BY createdAt ASC")
+    suspend fun allFindingsOnce(): List<FindingEntity>
+
+    // Bulk delete (clear all engagement data). Assets/findings cascade with engagements.
+    @Query("DELETE FROM engagements")
+    suspend fun clearEngagements()
 }

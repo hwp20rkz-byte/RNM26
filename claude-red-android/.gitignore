@@ -15,3 +15,8 @@ build/
 .kotlin/
 *.apk
 .android-sdk/
+
+# signing — NEVER commit (private key + passwords)
+*.keystore
+*.jks
+keystore.properties

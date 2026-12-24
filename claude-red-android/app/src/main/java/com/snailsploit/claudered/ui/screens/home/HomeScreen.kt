@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ fun HomeScreen(
     onNotesClick: () -> Unit,
     onEngagementsClick: () -> Unit,
     onAboutClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +82,7 @@ fun HomeScreen(
                     IconAction(Icons.Filled.FavoriteBorder, "Favorites", onFavoritesClick)
                     IconAction(Icons.Filled.Shield, "Engagements", onEngagementsClick)
                     IconAction(Icons.Filled.NoteAlt, "Notes", onNotesClick)
+                    IconAction(Icons.Filled.Settings, "Settings", onSettingsClick)
                     IconAction(Icons.Filled.MenuBook, "About", onAboutClick)
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

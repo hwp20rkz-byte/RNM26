@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.snailsploit.claudered.data.model.EngagementStatus
+import com.snailsploit.claudered.data.model.Severity
 import com.snailsploit.claudered.ui.components.EmptyState
+import com.snailsploit.claudered.ui.components.SeverityDot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,7 +49,7 @@ fun EngagementsScreen(
     onOpen: (Long) -> Unit,
     viewModel: EngagementsViewModel = viewModel(factory = EngagementsViewModel.Factory),
 ) {
-    val engagements by viewModel.engagements.collectAsStateWithLifecycle()
+    val rows by viewModel.rows.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -73,7 +75,7 @@ fun EngagementsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
-        if (engagements.isEmpty()) {
+        if (rows.isEmpty()) {
             EmptyState(
                 icon = Icons.Filled.Shield,
                 title = "No engagements",
@@ -87,7 +89,8 @@ fun EngagementsScreen(
             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            items(engagements, key = { it.id }) { e ->
+            items(rows, key = { it.engagement.id }) { row ->
+                val e = row.engagement
                 Surface(
                     onClick = { onOpen(e.id) },
                     shape = RoundedCornerShape(14.dp),
@@ -123,8 +126,37 @@ fun EngagementsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        if (row.findingCount > 0) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Severity.entries.forEach { sev ->
+                                    val c = row.severityCounts[sev] ?: 0
+                                    if (c > 0) {
+                                        SeverityDot(sev)
+                                        Text(
+                                            text = c.toString(),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "· ${row.openCount} open",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.padding(start = 2.dp),
+                                )
+                            }
+                        }
                         Text(
-                            text = "updated ${time(e.updatedAt)}",
+                            text = if (row.findingCount == 0) {
+                                "no findings · updated ${time(e.updatedAt)}"
+                            } else {
+                                "${row.findingCount} finding(s) · updated ${time(e.updatedAt)}"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.padding(top = 6.dp),
